@@ -21062,7 +21062,7 @@ ${suffix}`;
   }
   if (shouldShowDeprecationWarning()) console.warn("\u26A0\uFE0F  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715");
 
-  // main.js
+  // v3main.js
   var $ = (id) => document.getElementById(id);
   var key = "formate-one-v1";
   var day = (d = /* @__PURE__ */ new Date()) => new Date(+d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
@@ -21073,8 +21073,8 @@ ${suffix}`;
   var ctx;
   var until = 0;
   var left = 1500;
-  var types = { Habits: ["Habit"], Work: ["Task", "Project"], Money: ["Description", "Amount (\u20B9)", "Expense|Income"], Gym: ["Exercise", "Sets", "Reps", "Weight (kg)"], Sleep: ["Bedtime", "Wake time", "Notes"], Distractions: ["Distraction", "Minutes", "Trigger"], Alarms: ["Reminder", "Time"], Notes: ["Note"] };
-  var repeat = (t) => ["Habits", "Alarms"].includes(t);
+  var types = { Habits: ["Habit"], Work: ["Task", "Project"], Money: ["Description", "Amount (\u20B9)", "Expense|Income"], Gym: ["Exercise", "Sets", "Reps", "Weight (kg)"], Sleep: ["Bedtime", "Wake time", "Notes"], Distractions: ["Distraction", "Minutes", "Trigger"], Alarms: ["Reminder", "Time"], Notes: ["Note"], Focus: ["Activity", "Minutes"], Smoking: ["Cigarettes", "Trigger"], Skincare: ["Routine", "Morning|Evening"], Goals: ["Goal", "Target", "Progress"], Water: ["Millilitres"], Plans: ["Workout plan", "Exercises"], Bills: ["Bill or EMI", "Amount (\u20B9)"], Routines: ["Routine", "Weekdays|Weekend|Daily"] };
+  var repeat = (t) => ["Habits", "Alarms", "Goals", "Plans", "Routines", "Bills"].includes(t);
   var date = $("date");
   date.value = day();
   function duration(a, b) {
@@ -21086,15 +21086,16 @@ ${suffix}`;
   }
   function render() {
     weekView();
-    let d = date.value, rows = data.filter((r) => repeat(r.t) ? r.d <= d : r.d === d), hab = rows.filter((r) => r.t === "Habits"), done = (r) => r.done.includes(d), sum = (t, f) => rows.filter((r) => r.t === t).reduce((a, r) => a + f(r.v), 0);
+    overview();
+    let d = date.value, rows = data.filter((r) => scheduled(r, d)), hab = rows.filter((r) => r.t === "Habits"), done = (r) => r.done.includes(stamp(r, d)), sum = (t, f) => rows.filter((r) => r.t === t).reduce((a, r) => a + f(r.v), 0);
     $("heading").textContent = d === day() ? "Today" : "Daily log";
     $("stats").innerHTML = [["Habits", hab.filter(done).length + " / " + hab.length], ["Spent", "\u20B9" + sum("Money", (v) => v[2] === "Expense" ? +v[1] : 0).toLocaleString("en-IN")], ["Sleep", hm(sum("Sleep", (v) => duration(...v)))]].map(([k, v]) => "<div><small>" + k + "</small><strong>" + v + "</strong></div>").join("");
     $("tabs").innerHTML = Object.keys(types).map((t) => '<button class="' + (t === tab ? "hot" : "") + '">' + t + "</button>").join("");
     $("title").textContent = tab;
-    $("hint").textContent = { Habits: "Repeats daily from the selected date.", Alarms: "Daily from the selected date \xB7 device time \xB7 tap Test sound first.", Sleep: "Log on the day you woke up.", Distractions: sum(tab, (v) => +v[1]) + " minutes logged", Money: "Income \u20B9" + sum(tab, (v) => v[2] === "Income" ? +v[1] : 0) }[tab] || "";
+    $("hint").textContent = { Habits: "Repeats daily from the selected date.", Alarms: "Daily from the selected date \xB7 device time \xB7 tap Test sound first.", Sleep: "Log on the day you woke up.", Distractions: sum(tab, (v) => +v[1]) + " minutes logged", Money: "Income \u20B9" + sum(tab, (v) => v[2] === "Income" ? +v[1] : 0) }[tab] || help[tab] || "";
     $("list").innerHTML = rows.filter((r) => r.t === tab).map((r) => {
-      let v = r.v, i = data.indexOf(r), sub = tab === "Gym" ? v[1] + " sets \xD7 " + v[2] + " reps \xB7 " + v[3] + " kg" : tab === "Sleep" ? hm(duration(...v)) + " \xB7 " + v[2] : tab === "Money" ? v[2] + " \xB7 \u20B9" + v[1] : tab === "Distractions" ? v[1] + " min \xB7 " + v[2] : v.slice(1).join(" \xB7 ");
-      return "<article>" + (["Habits", "Work"].includes(tab) ? '<button aria-label="Toggle completion" data-done="' + i + '" class="' + (done(r) ? "hot" : "") + '">' + (done(r) ? "\u2713" : "\u25CB") + "</button>" : "") + "<div>" + esc(tab === "Sleep" ? v[0] + " \u2013 " + v[1] : v[0]) + "<small>" + esc(sub) + '</small></div><button data-edit="' + i + '">Edit</button></article>';
+      let v = r.v, i = data.indexOf(r), sub = tab === "Gym" ? v[1] + " sets \xD7 " + v[2] + " reps \xB7 " + v[3] + " kg" : tab === "Sleep" ? hm(duration(...v)) + " \xB7 " + v[2] : tab === "Money" ? v[2] + " \xB7 \u20B9" + v[1] : tab === "Distractions" ? v[1] + " min \xB7 " + v[2] : extra(r);
+      return "<article>" + (["Habits", "Work", "Routines", "Bills"].includes(tab) ? '<button aria-label="Toggle completion" data-done="' + i + '" class="' + (done(r) ? "hot" : "") + '">' + (done(r) ? "\u2713" : "\u25CB") + "</button>" : "") + "<div>" + esc(tab === "Sleep" ? v[0] + " \u2013 " + v[1] : tab === "Water" ? v[0] + " ml" : tab === "Smoking" ? v[0] + " cigarettes" : v[0]) + "<small>" + esc(sub) + '</small></div><button data-edit="' + i + '">Edit</button></article>';
     }).join("") || "<p>No entries yet. Tap + Add to begin.</p>";
   }
   date.onchange = () => {
@@ -21111,7 +21112,7 @@ ${suffix}`;
     let { done, edit } = e.target.dataset;
     if (edit != null) openForm(+edit);
     if (done != null) {
-      let r = structuredClone(data[done]), d = date.value;
+      let r = structuredClone(data[done]), d = stamp(r, date.value);
       r.done = r.done.includes(d) ? r.done.filter((x) => x !== d) : r.done.concat(d);
       write(r);
     }
@@ -21121,7 +21122,7 @@ ${suffix}`;
     let r = editing;
     $("caption").textContent = (r ? "Edit " : "Add ") + tab;
     $("fields").innerHTML = types[tab].map((n, j) => {
-      let v = r?.v[j] ?? "", num = /Amount|Sets|Reps|Weight|Minutes/.test(n), time = /^(Time|Bedtime|Wake time)$/.test(n);
+      let v = r?.v[j] ?? "", num = /Amount|Sets|Reps|Weight|Minutes|Cigarettes|Target|Progress|Millilitres/.test(n), time = /^(Time|Bedtime|Wake time)$/.test(n);
       return "<label>" + (n.includes("|") ? "Type" : n) + (n.includes("|") ? "<select>" + n.split("|").map((x) => "<option " + (x === v ? "selected" : "") + ">" + x + "</option>").join("") + "</select>" : "<input maxlength=250 " + (num ? "type=number min=0 step=" + (/Sets|Reps|Minutes/.test(n) ? 1 : 0.01) : time ? "type=time" : "") + ' value="' + esc(v) + '" ' + (["Notes", "Project", "Trigger"].includes(n) ? "" : "required") + ">") + "</label>";
     }).join("");
     $("remove").hidden = !r;
@@ -21152,28 +21153,33 @@ ${suffix}`;
   };
   $("reset").onclick = () => {
     until = 0;
-    left = 1500;
+    left = lengthSec();
     tick();
   };
   function notify(msg) {
     $("ring").hidden = false;
-    $("ring").textContent = msg + " \xB7 Tap to dismiss";
+    $("notice").textContent = msg;
     sound();
   }
-  $("ring").onclick = () => $("ring").hidden = true;
+  $("dismiss").onclick = () => $("ring").hidden = true;
   function tick() {
     let now = /* @__PURE__ */ new Date(), t = now.toTimeString().slice(0, 5);
     if (until) {
       left = Math.ceil((until - Date.now()) / 1e3);
       if (left <= 0) {
         until = 0;
-        left = 1500;
+        left = lengthSec();
         notify("Focus session complete");
+        logFocus();
       }
     }
     $("start").textContent = until ? "Pause" : "Start";
     $("clock").textContent = [Math.floor(left / 60), left % 60].map((n) => String(n).padStart(2, "0")).join(":");
     if (!$("app").hidden) {
+      if (snoozed && Date.now() >= snoozed.at) {
+        notify(snoozed.text);
+        snoozed = null;
+      }
       let due = data.filter((r) => r.t === "Alarms" && r.d <= day() && r.v[1] === t && !rang.has(r.id + day() + t));
       if (due.length) {
         due.forEach((r) => rang.add(r.id + day() + t));
@@ -21347,12 +21353,13 @@ ${suffix}`;
     trash = [];
     prior = [];
     until = 0;
-    left = 1500;
+    left = lengthSec();
     editing = null;
     $("modal").close();
     $("fields").replaceChildren();
     $("ring").hidden = true;
-    $("ring").textContent = "";
+    $("notice").textContent = "";
+    snoozed = null;
     $("app").hidden = true;
     $("login").hidden = false;
     $("state").textContent = "Personal tracker";
@@ -21360,6 +21367,7 @@ ${suffix}`;
   }
   async function enter() {
     if (active) return;
+    date.value = day();
     active = true;
     $("login").hidden = true;
     $("app").hidden = false;
@@ -21413,4 +21421,127 @@ ${suffix}`;
   window.addEventListener("focus", refresh);
   window.addEventListener("online", refresh);
   setInterval(refresh, 6e4);
+  var snoozed = null;
+  var metric = "Completion";
+  var prefs = JSON.parse(localStorage.getItem("f1-pref") || "{}");
+  var help = { Bills: "Monthly from the selected day. Check when paid to include it in spending. Avoid entering the payment again in Money.", Goals: "Edit progress as you go. Targets stay visible from their start date.", Plans: "Save reusable gym plans here. Record finished exercises under Gym.", Routines: "Choose which days this repeats. Tick each completed routine.", Smoking: "Record a count and optional trigger. Enter 0 for a smoke-free day.", Skincare: "Record your completed routine. Use Habits for recurring reminders to yourself.", Focus: "Finished timers appear here. You can also add minutes manually." };
+  var money = (n) => "\u20B9" + n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+  var stamp = (r, d) => r.t === "Bills" ? d.slice(0, 7) : d;
+  function scheduled(r, d) {
+    if (!repeat(r.t)) return r.d === d;
+    if (r.d > d) return false;
+    if (r.t === "Routines" && r.v[1] !== "Daily") return [0, 6].includes((/* @__PURE__ */ new Date(d + "T12:00")).getDay()) === (r.v[1] === "Weekend");
+    return true;
+  }
+  var shift = (d, k) => {
+    let dt = /* @__PURE__ */ new Date(d + "T12:00");
+    dt.setDate(dt.getDate() + k);
+    return day(dt);
+  };
+  var dueOn = (r, m) => m + "-" + String(Math.min(+r.d.slice(-2), new Date(+m.slice(0, 4), +m.slice(-2), 0).getDate())).padStart(2, "0");
+  function extra(r) {
+    if (r.t === "Goals") return r.v[2] + " / " + r.v[1] + (+r.v[1] ? " \xB7 " + Math.round(r.v[2] * 100 / r.v[1]) + "%" : "");
+    if (r.t === "Bills") return money(+r.v[1]) + " \xB7 Due " + dueOn(r, date.value.slice(0, 7)) + (r.done.includes(date.value.slice(0, 7)) ? " \xB7 Paid" : "");
+    if (r.t === "Focus") return r.v[1] + " min";
+    if (r.t === "Habits") {
+      let n = 0, s = new Set(r.done), d = date.value;
+      while (s.has(d)) {
+        n++;
+        d = shift(d, -1);
+      }
+      return n ? n + " day streak" : "";
+    }
+    return r.v.slice(1).join(" \xB7 ");
+  }
+  function lengthSec() {
+    return (prefs.minutes || 25) * 60;
+  }
+  left = lengthSec();
+  for (let id of ["minutes", "nickname", "budget"]) $(id).value = prefs[id] || (id === "minutes" ? 25 : "");
+  $("apply").onclick = () => {
+    let minutes = +$("minutes").value, budget = +$("budget").value;
+    if (!Number.isInteger(minutes) || minutes < 1 || minutes > 180 || budget < 0) return alert("Use 1\u2013180 whole minutes and a non-negative budget.");
+    if (until || left !== lengthSec()) return alert("Finish or reset the timer first.");
+    prefs = { nickname: $("nickname").value.trim(), minutes, budget };
+    localStorage.setItem("f1-pref", JSON.stringify(prefs));
+    left = lengthSec();
+    render();
+    tick();
+    $("apply").textContent = "Saved";
+    setTimeout(() => $("apply").textContent = "Save preferences", 1500);
+  };
+  $("snooze").onclick = () => {
+    snoozed = { at: Date.now() + 3e5, text: $("notice").textContent };
+    $("ring").hidden = true;
+  };
+  function logFocus() {
+    if (busy || $("modal").open || !loaded) {
+      $("timerNote").textContent = "Session finished. Add it manually in Focus.";
+      return;
+    }
+    write({ t: "Focus", d: day(), v: ["Focus session", String(prefs.minutes || 25)], done: [], newId: crypto.randomUUID() });
+  }
+  function daily(d) {
+    let a = data.filter((r) => scheduled(r, d)), tasks = a.filter((r) => ["Work", "Habits", "Routines"].includes(r.t)), completed = tasks.filter((r) => r.done.includes(d)).length;
+    let sum = (t, i = 0) => a.filter((r) => r.t === t).reduce((n, r) => n + Number(r.v[i]), 0), log = (t) => a.some((r) => r.t === t);
+    let sleep3 = a.filter((r) => r.t === "Sleep").reduce((n, r) => n + duration(...r.v), 0);
+    return { Completion: tasks.length ? Math.round(100 * completed / tasks.length) : null, total: tasks.length, completed, Sleep: log("Sleep") ? sleep3 : null, Focus: log("Focus") ? sum("Focus", 1) : null, Distractions: log("Distractions") ? sum("Distractions", 1) : null, Smoking: log("Smoking") ? sum("Smoking") : null, Water: log("Water") ? sum("Water") : null, Spending: a.filter((r) => r.t === "Money" && r.v[2] === "Expense").reduce((n, r) => n + Number(r.v[1]), 0) };
+  }
+  function summary(d) {
+    let m = d.slice(0, 7), inc = 0, out = 0, pending = 0;
+    for (let r of data) {
+      if (r.t === "Money" && r.d.startsWith(m)) {
+        if (r.v[2] === "Expense") out += +r.v[1];
+        else inc += +r.v[1];
+      }
+      if (r.t === "Bills" && r.d.slice(0, 7) <= m) {
+        if (r.done.includes(m)) out += +r.v[1];
+        else pending += +r.v[1];
+      }
+    }
+    return { inc, out, pending };
+  }
+  function overview() {
+    let d = date.value, k = daily(d), m = summary(d), p = k.Completion;
+    $("greet").textContent = prefs.nickname ? "Hello, " + prefs.nickname : "Daily overview";
+    const card = (t, label, v, desc, first = false) => '<button data-log="' + t + '">' + (first ? '<span class="dial" style="background:conic-gradient(#26321b ' + (p || 0) + '%,#aace62 0)"><b>\u2713</b></span>' : "") + "<div><small>" + label + "</small><strong>" + v + "</strong><small>" + desc + "</small></div></button>";
+    $("overview").innerHTML = card("Habits", "Daily progress", p == null ? "\u2014" : p + "%", k.completed + " of " + k.total + " planned", true) + card("Money", "Month spent", money(m.out), prefs.budget ? money(prefs.budget - m.out) + " left" : "Today " + money(k.Spending)) + card("Sleep", "Sleep", k.Sleep == null ? "\u2014" : hm(k.Sleep), k.Sleep == null ? "Log last night" : "Logged duration") + card("Focus", "Deep work", k.Focus == null ? "\u2014" : hm(k.Focus), k.Distractions == null ? "No distractions logged" : k.Distractions + " min distracted");
+    $("upcoming").innerHTML = "<h2>Month overview</h2>" + [["Income", m.inc], ["Paid & spent", m.out], ["Net balance", m.inc - m.out], ["Unpaid bills", m.pending]].map(([l, n]) => "<article><div>" + l + "</div><b>" + money(n) + "</b></article>").join("") + '<button data-log="Bills">Manage bills</button><p>Monthly spending includes paid bills. Daily spending uses Money entries only.</p>';
+    analytics();
+  }
+  function analytics() {
+    let n = +$("period").value, days = Array.from({ length: n }, (_, i) => shift(date.value, i + 1 - n)), values = days.map((d) => daily(d)[metric]), max = metric === "Completion" ? 100 : Math.max(1, ...values), nums = values.filter((x) => x != null), sum = nums.reduce((a, b) => a + b, 0);
+    let fmt = (x) => x == null ? "No log" : metric === "Spending" ? money(x) : ["Focus", "Sleep", "Distractions"].includes(metric) ? hm(Math.round(x)) : Math.round(x * 10) / 10 + ({ Completion: "%", Water: " ml" }[metric] || "");
+    let avg = ["Completion", "Sleep"].includes(metric);
+    $("chart").innerHTML = "<nav>" + ["Completion", "Spending", "Sleep", "Focus", "Distractions", "Smoking", "Water"].map((m) => '<button data-metric="' + m + '" class="' + (metric === m ? "hot" : "") + '">' + m + "</button>").join("") + "</nav><p>" + (avg ? "Daily average" : "Total") + " \xB7 " + (nums.length ? fmt(avg ? sum / nums.length : sum) : "No entries") + " \xB7 " + (metric === "Completion" ? "Habits, work & routines" : metric === "Spending" ? "Money entries only" : nums.length + " days logged") + "</p><div class=bars>" + values.map((v, i) => '<button data-i="' + i + '" aria-label="' + days[i] + " " + fmt(v) + '" style="height:' + Math.max(7, 100 * v / max) + "%;opacity:" + (v == null ? 0.16 : v === 0 ? 0.4 : 1) + '"></button>').join("") + "</div><div class=row><small>" + days[0] + "</small><small>" + date.value + "</small></div><p id=point>Tap a bar for the daily value.</p>";
+    $("chart").onclick = (e) => {
+      let { i, metric: m } = e.target.dataset;
+      if (m) {
+        metric = m;
+        analytics();
+      }
+      if (i != null) $("point").textContent = days[i] + " \xB7 " + fmt(values[i]);
+    };
+  }
+  $("period").onchange = analytics;
+  function go(t) {
+    tab = t;
+    render();
+    $("tabs").scrollIntoView();
+  }
+  for (let id of ["overview", "upcoming"]) $(id).onclick = (e) => {
+    let t = e.target.closest("button")?.dataset.log;
+    if (t) go(t);
+  };
+  $("dock").onclick = (e) => {
+    let id = e.target.dataset.to;
+    if (id === "greet") {
+      date.value = day();
+      render();
+      window.scrollTo(0, 0);
+    } else if (id) $(id).scrollIntoView();
+  };
+  $("quick").onclick = () => {
+    if (loaded) openForm(-1);
+  };
 })();
