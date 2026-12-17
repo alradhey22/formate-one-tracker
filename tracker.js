@@ -21062,7 +21062,7 @@ ${suffix}`;
   }
   if (shouldShowDeprecationWarning()) console.warn("\u26A0\uFE0F  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715");
 
-  // pushmain.js
+  // v5.js
   var $ = (id) => document.getElementById(id);
   var key = "formate-one-v1";
   var day = (d = /* @__PURE__ */ new Date()) => new Date(+d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
@@ -21092,9 +21092,10 @@ ${suffix}`;
     $("stats").innerHTML = [["Habits", hab.filter(done).length + " / " + hab.length], ["Spent", "\u20B9" + sum("Money", (v) => v[2] === "Expense" ? +v[1] : 0).toLocaleString("en-IN")], ["Sleep", hm(sum("Sleep", (v) => duration(...v)))]].map(([k, v]) => "<div><small>" + k + "</small><strong>" + v + "</strong></div>").join("");
     $("tabs").innerHTML = Object.keys(types).map((t) => '<button class="' + (t === tab ? "hot" : "") + '">' + t + "</button>").join("");
     $("title").textContent = tab;
-    $("hint").textContent = { Habits: "Repeats daily from the selected date.", Alarms: "Daily from the selected date \xB7 IST \xB7 enable phone alerts in Settings.", Sleep: "Log on the day you woke up.", Distractions: sum(tab, (v) => +v[1]) + " minutes logged", Money: "Income \u20B9" + sum(tab, (v) => v[2] === "Income" ? +v[1] : 0) }[tab] || help[tab] || "";
-    $("list").innerHTML = rows.filter((r) => r.t === tab).map((r) => {
+    $("hint").textContent = { Habits: "Repeats daily from the selected date.", Alarms: "All reminders \xB7 Edit linked reminders in their original entry. Times in IST.", Sleep: "Log on the day you woke up.", Distractions: sum(tab, (v) => +v[1]) + " minutes logged", Money: "Income \u20B9" + sum(tab, (v) => v[2] === "Income" ? +v[1] : 0) }[tab] || help[tab] || "";
+    $("list").innerHTML = (tab === "Alarms" ? data.filter((r) => alarm(r)).sort((x, y) => alarm(x).time.localeCompare(alarm(y).time)) : rows.filter((r) => r.t === tab)).map((r) => {
       let v = r.v, i = data.indexOf(r), sub = tab === "Gym" ? v[1] + " sets \xD7 " + v[2] + " reps \xB7 " + v[3] + " kg" : tab === "Sleep" ? hm(duration(...v)) + " \xB7 " + v[2] : tab === "Money" ? v[2] + " \xB7 \u20B9" + v[1] : tab === "Distractions" ? v[1] + " min \xB7 " + v[2] : extra(r);
+      sub = [tab === "Alarms" ? r.t === "Alarms" ? "" : r.t : sub, describe(r)].filter(Boolean).join(" \xB7 ");
       return "<article>" + (["Habits", "Work", "Routines", "Bills"].includes(tab) ? '<button aria-label="Toggle completion" data-done="' + i + '" class="' + (done(r) ? "hot" : "") + '">' + (done(r) ? "\u2713" : "\u25CB") + "</button>" : "") + "<div>" + esc(tab === "Sleep" ? v[0] + " \u2013 " + v[1] : tab === "Water" ? v[0] + " ml" : tab === "Smoking" ? v[0] + " cigarettes" : v[0]) + "<small>" + esc(sub) + '</small></div><button data-edit="' + i + '">Edit</button></article>';
     }).join("") || "<p>No entries yet. Tap + Add to begin.</p>";
   }
@@ -21120,26 +21121,118 @@ ${suffix}`;
   function openForm(i) {
     editing = data[i];
     let r = editing;
+    if (r && r.t !== tab) {
+      tab = r.t;
+      date.value = r.d;
+      render();
+    }
     $("caption").textContent = (r ? "Edit " : "Add ") + tab;
-    $("fields").innerHTML = types[tab].map((n, j) => {
+    $("fields").innerHTML = types[tab].filter((n) => n !== "Time").map((n, j) => {
       let v = r?.v[j] ?? "", num = /Amount|Sets|Reps|Weight|Minutes|Cigarettes|Target|Progress|Millilitres/.test(n), time = /^(Time|Bedtime|Wake time)$/.test(n);
       return "<label>" + (n.includes("|") ? "Type" : n) + (n.includes("|") ? "<select>" + n.split("|").map((x) => "<option " + (x === v ? "selected" : "") + ">" + x + "</option>").join("") + "</select>" : "<input maxlength=250 " + (num ? "type=number min=0 step=" + (/Sets|Reps|Minutes/.test(n) ? 1 : 0.01) : time ? "type=time" : "") + ' value="' + esc(v) + '" ' + (["Notes", "Project", "Trigger"].includes(n) ? "" : "required") + ">") + "</label>";
     }).join("");
+    setupReminder(r);
     $("remove").hidden = !r;
     $("modal").showModal();
   }
   $("add").onclick = () => openForm(-1);
   $("cancel").onclick = () => $("modal").close();
-  function sound() {
-    ctx ??= new AudioContext();
-    ctx.resume();
-    let o = ctx.createOscillator(), g = ctx.createGain();
-    o.connect(g).connect(ctx.destination);
-    g.gain.value = 0.12;
-    o.start();
-    o.stop(ctx.currentTime + 0.6);
+  var istNow = () => new Date(Date.now() + 198e5).toISOString();
+  var schedules = ["Once", "Daily", "Weekdays", "Weekend", "Weekly", "Monthly"];
+  function alarm(r) {
+    return r?.reminder || (r?.t === "Alarms" ? { start: r.d, time: r.v[1], mode: "Daily" } : null);
   }
-  $("test").onclick = sound;
+  function occurs(a, d) {
+    if (!a || d < a.start) return false;
+    let dow = (x) => (/* @__PURE__ */ new Date(x + "T12:00")).getDay(), weekend = [0, 6].includes(dow(d));
+    return { Once: d === a.start, Daily: true, Weekdays: !weekend, Weekend: weekend, Weekly: dow(d) === dow(a.start), Monthly: dueOn({ d: a.start }, d.slice(0, 7)) === d }[a.mode];
+  }
+  function dueAt(r, d, t) {
+    const a = alarm(r);
+    return a?.time === t && occurs(a, d) && !r.done.includes(stamp(r, d)) && !(r.t === "Work" && r.done.length) && (r.t !== "Routines" || scheduled(r, d));
+  }
+  function describe(r) {
+    let a = alarm(r);
+    return a ? "\u23F0 " + a.time + " IST \xB7 " + a.mode + " \xB7 " + a.start : "";
+  }
+  function setupReminder(r) {
+    let a = alarm(r), standalone = tab === "Alarms", today = istNow().slice(0, 10), start = a?.start || [today, date.value, r?.d || ""].sort().pop();
+    let mode = a?.mode || { Habits: "Daily", Routines: "Daily", Bills: "Monthly" }[tab] || "Once";
+    $("rem").innerHTML = (standalone ? "" : '<label class="switch">Set reminder<input id="enableR" type="checkbox" ' + (a ? "checked" : "") + "></label>") + '<fieldset id="schedule"><div class="shortcuts"><button type="button" id="rToday">Today</button><button type="button" id="rTomorrow">Tomorrow</button></div><label>Reminder date<input id="rDate" type="date" required value="' + esc(start) + '"></label><div class="pair"><label>Time \xB7 IST<input id="rTime" type="time" required value="' + esc(a?.time || "") + '"></label><label>Repeat<select id="rMode">' + schedules.map((m) => "<option " + (m === mode ? "selected" : "") + ">" + m + "</option>").join("") + '</select></label></div><small id="nextRing"></small></fieldset>';
+    const preview = () => {
+      const on = standalone || $("enableR").checked;
+      $("schedule").hidden = $("schedule").disabled = !on;
+      if (!on) return;
+      let x = readReminder(), d = x.start > today ? x.start : today;
+      if (!x.start || !x.time) {
+        $("nextRing").textContent = "Choose a date and time in India.";
+        return;
+      }
+      for (let i = 0; i < 64; i++, d = shift(d, 1)) {
+        if (d + "T" + x.time <= istNow().slice(0, 16) || !occurs(x, d)) continue;
+        if (tab === "Routines" && !scheduled({ d: r?.d || date.value, t: tab, v: ["", $("fields").querySelector("select").value] }, d)) continue;
+        if (r?.done.includes(stamp(r, d)) || tab === "Work" && r?.done.length) continue;
+        $("nextRing").textContent = "Next \xB7 " + d + " at " + x.time + " IST";
+        return;
+      }
+      $("nextRing").textContent = "No upcoming alert. Check completion, time or routine days.";
+    };
+    $("rToday").onclick = () => {
+      $("rDate").value = istNow().slice(0, 10);
+      preview();
+    };
+    $("rTomorrow").onclick = () => {
+      $("rDate").value = shift(istNow().slice(0, 10), 1);
+      preview();
+    };
+    $("rem").oninput = preview;
+    $("fields").oninput = preview;
+    preview();
+  }
+  function readReminder() {
+    return { start: $("rDate").value, time: $("rTime").value, mode: $("rMode").value };
+  }
+  var chime;
+  var stopTimer;
+  function unlock() {
+    try {
+      ctx ??= new AudioContext();
+      ctx.resume().catch(() => {
+      });
+    } catch {
+    }
+  }
+  document.addEventListener("pointerdown", unlock);
+  document.addEventListener("keydown", unlock);
+  function hush() {
+    clearTimeout(stopTimer);
+    if (chime) {
+      chime.disconnect();
+      chime = null;
+    }
+    $("ring").hidden = true;
+  }
+  function sound() {
+    unlock();
+    if (!ctx) return;
+    chime = ctx.createGain();
+    chime.connect(ctx.destination);
+    for (let k = 0; k < 6; k++) for (const [dt, f] of [[0, 659], [0.25, 880], [0.5, 1109], [0.85, 988]]) {
+      let o = ctx.createOscillator(), g = ctx.createGain(), s = ctx.currentTime + k * 2 + dt;
+      o.frequency.value = f;
+      o.connect(g).connect(chime);
+      g.gain.setValueAtTime(0, s);
+      g.gain.linearRampToValueAtTime(0.16, s + 0.025);
+      g.gain.exponentialRampToValueAtTime(1e-4, s + 0.65);
+      o.start(s);
+      o.stop(s + 0.66);
+    }
+    stopTimer = setTimeout(() => {
+      chime?.disconnect();
+      chime = null;
+    }, 12e3);
+  }
+  $("test").onclick = () => notify("Alarm preview \xB7 12 seconds");
   $("start").onclick = () => {
     if (until) {
       left = Math.max(1, Math.ceil((until - Date.now()) / 1e3));
@@ -21157,11 +21250,12 @@ ${suffix}`;
     tick();
   };
   function notify(msg) {
+    hush();
     $("ring").hidden = false;
     $("notice").textContent = msg;
     sound();
   }
-  $("dismiss").onclick = () => $("ring").hidden = true;
+  $("dismiss").onclick = hush;
   function tick() {
     let instant = new Date(Date.now() + 198e5).toISOString(), t = instant.slice(11, 16), indiaDay = instant.slice(0, 10);
     if (until) {
@@ -21180,10 +21274,10 @@ ${suffix}`;
         notify(snoozed.text);
         snoozed = null;
       }
-      let due = data.filter((r) => r.t === "Alarms" && r.d <= indiaDay && r.v[1] === t && !rang.has(r.id + indiaDay + t));
+      let due = data.filter((r) => dueAt(r, indiaDay, t) && !rang.has(r.id + indiaDay + t));
       if (due.length) {
         due.forEach((r) => rang.add(r.id + indiaDay + t));
-        notify(due.map((r) => r.v[0]).join(" \xB7 "));
+        notify(due.map((r) => r.t + " \xB7 " + r.v[0]).join(" \xB7 "));
       }
     }
   }
@@ -21217,16 +21311,16 @@ ${suffix}`;
     }
   };
   function valid(r) {
-    return r && Object.hasOwn(types, r.t) && Array.isArray(r.v) && r.v.length === types[r.t].length && r.v.every((x) => typeof x === "string") && typeof r.d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r.d) && Array.isArray(r.done) && r.done.every((x) => typeof x === "string");
+    return r && (!r.reminder || schedules.includes(r.reminder.mode) && /^([01]\d|2[0-3]):[0-5]\d$/.test(r.reminder.time) && /^\d{4}-\d\d-\d\d$/.test(r.reminder.start) && Number.isFinite(Date.parse(r.reminder.start))) && Object.hasOwn(types, r.t) && Array.isArray(r.v) && r.v.length === types[r.t].length && r.v.every((x) => typeof x === "string") && typeof r.d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r.d) && Array.isArray(r.done) && r.done.every((x) => typeof x === "string");
   }
   function clean(r) {
-    return { t: r.t, v: r.v, d: r.d, done: r.done };
+    return { t: r.t, v: r.v, d: r.d, done: r.done, reminder: r.reminder };
   }
   function payload(r) {
-    return { category: r.t, entry_date: r.d, data: { values: r.v, done: r.done } };
+    return { category: r.t, entry_date: r.d, data: { values: r.v, done: r.done, reminder: r.reminder } };
   }
   function unpack(x) {
-    let r = { id: x.id, t: x.category, d: x.entry_date, v: x.data?.values, done: x.data?.done, rev: x.updated_at };
+    let r = { id: x.id, t: x.category, d: x.entry_date, v: x.data?.values, done: x.data?.done, reminder: x.data?.reminder, rev: x.updated_at };
     if (!valid(r)) throw Error("Unrecognized record. Your cloud data is unchanged.");
     return r;
   }
@@ -21292,7 +21386,18 @@ ${suffix}`;
     e.preventDefault();
     const v = [...$("fields").querySelectorAll("input,select")].map((el) => el.value.trim());
     if (!v[0]) return alert("Enter a value first.");
-    write(editing ? { ...editing, v } : { t: tab, d: date.value, v, done: [], newId: newId ??= crypto.randomUUID() });
+    const a = $("schedule").disabled ? void 0 : readReminder();
+    const item = editing ? { ...editing, v } : { t: tab, d: date.value, v, done: [], newId: newId ??= crypto.randomUUID() };
+    if (a) {
+      if (tab === "Alarms") {
+        item.d = a.start;
+        v.push(a.time);
+      }
+      if (a.mode === "Once" && a.start + "T" + a.time <= istNow().slice(0, 16) && JSON.stringify(a) !== JSON.stringify(alarm(editing))) return alert("Select a future time or tap Tomorrow.");
+      if (tab === "Routines" && $("nextRing").textContent.startsWith("No upcoming") && JSON.stringify(a) !== JSON.stringify(alarm(editing))) return alert("Choose a date matching the routine days.");
+    }
+    item.reminder = a;
+    write(item);
   };
   $("remove").onclick = () => {
     if (confirm("Move this entry and its history to Recently deleted?")) write(editing, true);
@@ -21359,6 +21464,7 @@ ${suffix}`;
     $("fields").replaceChildren();
     $("ring").hidden = true;
     $("notice").textContent = "";
+    hush();
     snoozed = null;
     $("app").hidden = true;
     $("login").hidden = false;
@@ -21428,6 +21534,7 @@ ${suffix}`;
   var money = (n) => "\u20B9" + n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
   var stamp = (r, d) => r.t === "Bills" ? d.slice(0, 7) : d;
   function scheduled(r, d) {
+    if (r.t === "Alarms") return occurs(alarm(r), d);
     if (!repeat(r.t)) return r.d === d;
     if (r.d > d) return false;
     if (r.t === "Routines" && r.v[1] !== "Daily") return [0, 6].includes((/* @__PURE__ */ new Date(d + "T12:00")).getDay()) === (r.v[1] === "Weekend");
@@ -21471,6 +21578,7 @@ ${suffix}`;
     setTimeout(() => $("apply").textContent = "Save preferences", 1500);
   };
   $("snooze").onclick = () => {
+    hush();
     snoozed = { at: Date.now() + 3e5, text: $("notice").textContent };
     $("ring").hidden = true;
   };
