@@ -21062,7 +21062,7 @@ ${suffix}`;
   }
   if (shouldShowDeprecationWarning()) console.warn("\u26A0\uFE0F  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715");
 
-  // v3main.js
+  // pushmain.js
   var $ = (id) => document.getElementById(id);
   var key = "formate-one-v1";
   var day = (d = /* @__PURE__ */ new Date()) => new Date(+d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
@@ -21092,7 +21092,7 @@ ${suffix}`;
     $("stats").innerHTML = [["Habits", hab.filter(done).length + " / " + hab.length], ["Spent", "\u20B9" + sum("Money", (v) => v[2] === "Expense" ? +v[1] : 0).toLocaleString("en-IN")], ["Sleep", hm(sum("Sleep", (v) => duration(...v)))]].map(([k, v]) => "<div><small>" + k + "</small><strong>" + v + "</strong></div>").join("");
     $("tabs").innerHTML = Object.keys(types).map((t) => '<button class="' + (t === tab ? "hot" : "") + '">' + t + "</button>").join("");
     $("title").textContent = tab;
-    $("hint").textContent = { Habits: "Repeats daily from the selected date.", Alarms: "Daily from the selected date \xB7 device time \xB7 tap Test sound first.", Sleep: "Log on the day you woke up.", Distractions: sum(tab, (v) => +v[1]) + " minutes logged", Money: "Income \u20B9" + sum(tab, (v) => v[2] === "Income" ? +v[1] : 0) }[tab] || help[tab] || "";
+    $("hint").textContent = { Habits: "Repeats daily from the selected date.", Alarms: "Daily from the selected date \xB7 IST \xB7 enable phone alerts in Settings.", Sleep: "Log on the day you woke up.", Distractions: sum(tab, (v) => +v[1]) + " minutes logged", Money: "Income \u20B9" + sum(tab, (v) => v[2] === "Income" ? +v[1] : 0) }[tab] || help[tab] || "";
     $("list").innerHTML = rows.filter((r) => r.t === tab).map((r) => {
       let v = r.v, i = data.indexOf(r), sub = tab === "Gym" ? v[1] + " sets \xD7 " + v[2] + " reps \xB7 " + v[3] + " kg" : tab === "Sleep" ? hm(duration(...v)) + " \xB7 " + v[2] : tab === "Money" ? v[2] + " \xB7 \u20B9" + v[1] : tab === "Distractions" ? v[1] + " min \xB7 " + v[2] : extra(r);
       return "<article>" + (["Habits", "Work", "Routines", "Bills"].includes(tab) ? '<button aria-label="Toggle completion" data-done="' + i + '" class="' + (done(r) ? "hot" : "") + '">' + (done(r) ? "\u2713" : "\u25CB") + "</button>" : "") + "<div>" + esc(tab === "Sleep" ? v[0] + " \u2013 " + v[1] : tab === "Water" ? v[0] + " ml" : tab === "Smoking" ? v[0] + " cigarettes" : v[0]) + "<small>" + esc(sub) + '</small></div><button data-edit="' + i + '">Edit</button></article>';
@@ -21163,7 +21163,7 @@ ${suffix}`;
   }
   $("dismiss").onclick = () => $("ring").hidden = true;
   function tick() {
-    let now = /* @__PURE__ */ new Date(), t = now.toTimeString().slice(0, 5);
+    let instant = new Date(Date.now() + 198e5).toISOString(), t = instant.slice(11, 16), indiaDay = instant.slice(0, 10);
     if (until) {
       left = Math.ceil((until - Date.now()) / 1e3);
       if (left <= 0) {
@@ -21180,9 +21180,9 @@ ${suffix}`;
         notify(snoozed.text);
         snoozed = null;
       }
-      let due = data.filter((r) => r.t === "Alarms" && r.d <= day() && r.v[1] === t && !rang.has(r.id + day() + t));
+      let due = data.filter((r) => r.t === "Alarms" && r.d <= indiaDay && r.v[1] === t && !rang.has(r.id + indiaDay + t));
       if (due.length) {
-        due.forEach((r) => rang.add(r.id + day() + t));
+        due.forEach((r) => rang.add(r.id + indiaDay + t));
         notify(due.map((r) => r.v[0]).join(" \xB7 "));
       }
     }
@@ -21544,4 +21544,45 @@ ${suffix}`;
   $("quick").onclick = () => {
     if (loaded) openForm(-1);
   };
+  async function setupPhone(action) {
+    const status = $("pushStatus");
+    status.textContent = "Checking phone\u2026";
+    try {
+      if (!("serviceWorker" in navigator && "PushManager" in window && "Notification" in window)) throw Error("Use the installed tracker in Android Chrome.");
+      if (action === "enable" && await Notification.requestPermission() !== "granted") throw Error("Allow notifications in Chrome and Android settings.");
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      async function call(action2) {
+        const { data: data2, error } = await supa.functions.invoke("f1-reminders", { body: { action: action2, endpoint: sub?.endpoint } });
+        if (error) throw Error("Check the Supabase function, sign-in and connection. Enable again before testing.");
+        return data2;
+      }
+      if (action === "enable") {
+        const { key: key2 } = await call("key");
+        if (sub && sub.options.applicationServerKey) {
+          const existing = btoa(String.fromCharCode(...new Uint8Array(sub.options.applicationServerKey))).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+          if (existing !== key2) {
+            await sub.unsubscribe();
+            sub = null;
+          }
+        }
+        sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key2 });
+        await call("enable");
+        status.textContent = "Registered. Tap Send test, then check the notification shade.";
+      } else if (!sub) status.textContent = "This browser has no subscription.";
+      else if (action === "disable") {
+        await call("disable");
+        await sub.unsubscribe();
+        status.textContent = "Disabled on this phone.";
+      } else {
+        await call("test");
+        status.textContent = "Push service accepted the test. Check your phone for delivery.";
+      }
+    } catch (e) {
+      status.textContent = e.message;
+    }
+  }
+  $("allowPush").onclick = () => setupPhone("enable");
+  $("stopPush").onclick = () => setupPhone("disable");
+  $("tryPush").onclick = () => setupPhone("test");
 })();
