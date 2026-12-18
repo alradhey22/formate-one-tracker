@@ -12592,16 +12592,16 @@ Suggested solution: ${env.workaround}`;
   }
   function appendFlowIdToRedirectTo(redirectTo, flowId) {
     const hashIndex = redirectTo.indexOf("#");
-    let base = hashIndex === -1 ? redirectTo : redirectTo.slice(0, hashIndex);
+    let base2 = hashIndex === -1 ? redirectTo : redirectTo.slice(0, hashIndex);
     const fragment = hashIndex === -1 ? "" : redirectTo.slice(hashIndex);
-    const queryIndex = base.indexOf("?");
+    const queryIndex = base2.indexOf("?");
     if (queryIndex !== -1) {
-      const path = base.slice(0, queryIndex);
-      const remaining = base.slice(queryIndex + 1).split("&").filter((pair) => pair !== "" && pair !== PKCE_FLOW_ID_PARAM && !pair.startsWith(`${PKCE_FLOW_ID_PARAM}=`));
-      base = remaining.length > 0 ? `${path}?${remaining.join("&")}` : path;
+      const path = base2.slice(0, queryIndex);
+      const remaining = base2.slice(queryIndex + 1).split("&").filter((pair) => pair !== "" && pair !== PKCE_FLOW_ID_PARAM && !pair.startsWith(`${PKCE_FLOW_ID_PARAM}=`));
+      base2 = remaining.length > 0 ? `${path}?${remaining.join("&")}` : path;
     }
-    const separator = base.includes("?") ? "&" : "?";
-    return `${base}${separator}${PKCE_FLOW_ID_PARAM}=${encodeURIComponent(flowId)}${fragment}`;
+    const separator = base2.includes("?") ? "&" : "?";
+    return `${base2}${separator}${PKCE_FLOW_ID_PARAM}=${encodeURIComponent(flowId)}${fragment}`;
   }
   async function getCodeChallengeAndMethod(storage, storageKey, isPasswordRecovery = false, onEvictFlow) {
     const codeVerifier = generatePKCEVerifier();
@@ -21062,13 +21062,13 @@ ${suffix}`;
   }
   if (shouldShowDeprecationWarning()) console.warn("\u26A0\uFE0F  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715");
 
-  // v5.js
+  // v6.js
   var $ = (id) => document.getElementById(id);
   var key = "formate-one-v1";
   var day = (d = /* @__PURE__ */ new Date()) => new Date(+d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
   var esc = (v) => String(v ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
   var data = [];
-  var tab = "Habits";
+  var tab = "Agenda";
   var editing;
   var ctx;
   var until = 0;
@@ -21084,18 +21084,171 @@ ${suffix}`;
   function hm(m) {
     return Math.floor(m / 60) + "h " + m % 60 + "m";
   }
+  var expanded = false;
+  var month = "";
+  var nextAt = 0;
+  var base = ["Agenda", "Habits", "Work"];
+  var groups = () => data.filter((r) => r.group && r.definition);
+  var label = (t) => groups().find((x) => x.group === t)?.v[0] || t;
+  var section = (r) => groups().some((x) => x.group === r.group) ? r.group : r.t;
+  function choices(all) {
+    let other = [...Object.keys(types), ...groups().map((r) => r.group)].filter((t) => !base.includes(t));
+    return [...all ? base.slice(1) : base, ...other].map((t) => '<button data-cat="' + esc(t) + '" class="' + (tab === t ? "hot" : "") + '" ' + (!all && !expanded && !base.includes(t) && tab !== t ? "hidden" : "") + ">" + esc(label(t)) + "</button>").join("");
+  }
+  function menu() {
+    $("tabs").innerHTML = choices(false) + '<button id="more">' + (expanded ? "Less \u2212" : "More \uFF0B") + "</button>";
+    $("tabs").onclick = (e) => {
+      if (e.target.id === "more") {
+        expanded = !expanded;
+        menu();
+      }
+      if (e.target.dataset.cat) {
+        tab = e.target.dataset.cat;
+        expanded = false;
+        render();
+      }
+    };
+  }
+  function picker() {
+    if (!loaded) return;
+    $("choose").innerHTML = choices(true);
+    $("picker").showModal();
+  }
+  $("choose").onclick = (e) => {
+    if (e.target.dataset.cat) {
+      $("picker").close();
+      go(e.target.dataset.cat);
+      openForm(-1);
+    }
+  };
+  $("closePick").onclick = () => $("picker").close();
+  function changeGroup(r) {
+    let name = prompt("Section name (up to 24 characters)", r?.v[0] || "")?.trim();
+    if (!name) return;
+    if (name.length > 24 || [...Object.keys(types), "Agenda", "More", ...groups().filter((x) => x !== r).map((x) => x.v[0])].some((t) => t.toLowerCase() === name.toLowerCase())) return alert("Choose a short, unique name.");
+    write({ ...r, t: "Notes", v: [name], d: r?.d || day(), done: [], group: r?.group || "custom-" + crypto.randomUUID(), definition: true });
+  }
+  $("manage").onclick = (e) => {
+    let { rename, archive } = e.target.dataset;
+    if (e.target.id === "newGroup") changeGroup();
+    if (rename != null) changeGroup(data[rename]);
+    if (archive != null && confirm("Remove this section? Its entries stay in Notes with reminders intact. Restore the section from Recently deleted.")) write(data[archive], true);
+  };
+  function nextTime(r) {
+    let a = alarm(r);
+    if (!a || r.t === "Work" && r.done.length) return Infinity;
+    let now = istNow(), d = a.start > now.slice(0, 10) ? a.start : now.slice(0, 10);
+    for (let i = 0; i < 65; i++, d = shift(d, 1)) {
+      if (d + "T" + a.time > now.slice(0, 16) && dueAt(r, d, a.time)) return Date.parse(d + "T" + a.time + ":00+05:30");
+      if (a.mode === "Once") break;
+    }
+    return Infinity;
+  }
+  function countdown() {
+    if (!nextAt || !$("remaining")) return;
+    let n = Math.ceil((nextAt - Date.now()) / 1e3);
+    if (n <= 0) {
+      upNext();
+      return;
+    }
+    $("remaining").textContent = (n >= 86400 ? Math.floor(n / 86400) + "d " : "") + [Math.floor(n / 3600) % 24, Math.floor(n / 60) % 60, n % 60].map((x) => String(x).padStart(2, "0")).join(":");
+  }
+  setInterval(countdown, 1e3);
+  function upNext() {
+    const items = data.map((r, i) => ({ r, i, at: nextTime(r) })).filter((x) => isFinite(x.at)).sort((x, y) => x.at - y.at);
+    let a = items[0];
+    nextAt = a?.at || 0;
+    $("next6").innerHTML = a ? '<button data-open="' + a.i + '"><div><small>NEXT REMINDER \xB7 ' + esc(label(section(a.r))) + "</small><b>" + esc(a.r.v[0]) + "</b></div><div><strong id=remaining></strong><small>" + new Date(a.at + 198e5).toISOString().slice(0, 10) + " \xB7 " + alarm(a.r).time + " IST</small></div></button>" : '<button data-new="1">No upcoming reminders <b>\uFF0B Set alarm</b></button>';
+    countdown();
+  }
+  $("next6").onclick = (e) => {
+    let b = e.target.closest("button");
+    if (b?.dataset.new) {
+      go("Alarms");
+      openForm(-1);
+    } else if (b) openForm(+b.dataset.open);
+  };
+  function agenda(d) {
+    let list = data.filter((r) => scheduled(r, d) && (["Work", "Habits", "Routines"].includes(r.t) || r.t === "Bills" && dueOn(r, d.slice(0, 7)) <= d));
+    let done = (r) => r.done.includes(stamp(r, d)), clock = (r) => occurs(alarm(r), d) ? alarm(r).time : "";
+    list.sort((a, b) => done(a) - done(b) || (clock(a) || "99").localeCompare(clock(b) || "99"));
+    let past = data.filter((r) => r.t === "Work" && r.d < d && !r.done.length).sort((a, b) => b.d.localeCompare(a.d));
+    $("title").textContent = "My day";
+    $("hint").textContent = list.filter((r) => !done(r)).length + " pending \xB7 Habits, work, routines & due bills";
+    $("list").innerHTML = list.map((r) => {
+      let i = data.indexOf(r);
+      return '<article><button aria-label="Toggle completion" data-done="' + i + '" class="' + (done(r) ? "hot" : "") + '">' + (done(r) ? "\u2713" : "\u25CB") + '</button><div class="' + (done(r) ? "finished" : "") + '">' + esc(r.v[0]) + "<small>" + [r.t, clock(r) ? clock(r) + " IST" : "", r.t === "Habits" ? extra(r) : r.t === "Bills" ? money(+r.v[1]) : r.v[1]].filter(Boolean).map(esc).join(" \xB7 ") + '</small></div><button data-edit="' + i + '">Edit</button></article>';
+    }).join("") || "<p>Start with one habit or a work task.</p>";
+    if (past.length) $("list").innerHTML += "<details><summary>Earlier unfinished work (" + past.length + ")</summary>" + past.map((r) => "<article><div>" + esc(r.v[0]) + "<small>" + esc(r.d) + '</small></div><button data-move="' + data.indexOf(r) + '">Move here</button></article>').join("") + "</details>";
+  }
+  async function moveTask(i) {
+    let r = data[i], d = date.value, a = alarm(r);
+    if (!confirm("Move this unfinished task to " + d + "? Its original date will be kept in the task details. Reminder dates stay unchanged.")) return;
+    await write({ ...r, d, origin: r.origin || r.d });
+  }
+  function calendar() {
+    const first = month + "-01", offset = ((/* @__PURE__ */ new Date(first + "T12:00")).getDay() + 6) % 7;
+    $("monthName").textContent = (/* @__PURE__ */ new Date(first + "T12:00")).toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+    let html = ["M", "T", "W", "T", "F", "S", "S"].map((x) => "<small>" + x + "</small>").join("") + "<i></i>".repeat(offset);
+    for (let i = 0; i < 31; i++) {
+      let d = shift(first, i);
+      if (!d.startsWith(month)) break;
+      let k = daily(d), has = data.some((r) => !r.definition && (r.d === d || occurs(alarm(r), d) && (r.t !== "Routines" || scheduled(r, d))));
+      html += '<button data-day="' + d + '" class="' + (d === date.value ? "hot" : "") + '" aria-label="' + d + '">' + (i + 1) + "<small>" + (k.total ? k.completed + "/" + k.total : has ? "\u2022" : "\u2013") + "</small></button>";
+    }
+    $("grid6").innerHTML = html;
+  }
+  $("monthBtn").onclick = () => {
+    month = date.value.slice(0, 7);
+    calendar();
+    $("cal").showModal();
+  };
+  $("cal").onclick = (e) => {
+    let b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.day) {
+      date.value = b.dataset.day;
+      tab = "Agenda";
+      $("cal").close();
+      render();
+    } else if (b.dataset.step) {
+      month = shift(month + "-15", +b.dataset.step * 30).slice(0, 7);
+      calendar();
+    } else $("cal").close();
+  };
+  function extras(d, m) {
+    if (!base.includes(tab) && !Object.hasOwn(types, tab) && !groups().some((r) => r.group === tab)) tab = "Agenda";
+    menu();
+    upNext();
+    $("manage").innerHTML = "<div class=row><h2>Custom sections</h2><button id=newGroup>\uFF0B Section</button></div><p>Text logs with optional reminders. Find them in More.</p>" + groups().map((r) => "<article><div>" + esc(r.v[0]) + '</div><button data-rename="' + data.indexOf(r) + '">Rename</button><button data-archive="' + data.indexOf(r) + '">Remove</button></article>').join("");
+    $("upcoming").innerHTML += "<article><div>After unpaid bills</div><b>" + money(m.inc - m.out - m.pending) + "</b></article><button id=salary>\uFF0B Salary / income</button>";
+    $("salary").onclick = () => {
+      go("Money");
+      openForm(-1);
+      $("fields").querySelector("select").value = "Income";
+      $("fields").querySelector("input").value = "Salary";
+    };
+    let week = Array.from({ length: 7 }, (_, i) => daily(shift(d, i - 6))), sum = (k) => week.reduce((n, x) => n + (x[k] || 0), 0);
+    let logged = week.filter((x) => x.Smoking != null).length, diff = prefs.baseline * logged - sum("Smoking");
+    $("review").innerHTML = "<h2>Seven days ending " + esc(d) + "</h2><p>" + sum("completed") + " of " + sum("total") + " planned items done \xB7 " + hm(sum("Focus")) + " focused \xB7 " + hm(sum("Distractions")) + " distracted</p><p>" + sum("Smoking") + " cigarettes across " + logged + " logged days. " + (logged && prefs.baseline ? (diff >= 0 ? diff + " fewer" : -diff + " more") + " vs baseline" + (prefs.cost ? " \xB7 estimated " + money(Math.abs(diff) * prefs.cost) + (diff >= 0 ? " saved" : " extra") : "") : "Set your daily baseline in Settings for a comparison.") + "</p>";
+  }
   function render() {
     weekView();
     overview();
+    extras(date.value, summary(date.value));
     let d = date.value, rows = data.filter((r) => scheduled(r, d)), hab = rows.filter((r) => r.t === "Habits"), done = (r) => r.done.includes(stamp(r, d)), sum = (t, f) => rows.filter((r) => r.t === t).reduce((a, r) => a + f(r.v), 0);
     $("heading").textContent = d === day() ? "Today" : "Daily log";
     $("stats").innerHTML = [["Habits", hab.filter(done).length + " / " + hab.length], ["Spent", "\u20B9" + sum("Money", (v) => v[2] === "Expense" ? +v[1] : 0).toLocaleString("en-IN")], ["Sleep", hm(sum("Sleep", (v) => duration(...v)))]].map(([k, v]) => "<div><small>" + k + "</small><strong>" + v + "</strong></div>").join("");
-    $("tabs").innerHTML = Object.keys(types).map((t) => '<button class="' + (t === tab ? "hot" : "") + '">' + t + "</button>").join("");
-    $("title").textContent = tab;
+    if (tab === "Agenda") {
+      agenda(d);
+      return;
+    }
+    $("title").textContent = label(tab);
     $("hint").textContent = { Habits: "Repeats daily from the selected date.", Alarms: "All reminders \xB7 Edit linked reminders in their original entry. Times in IST.", Sleep: "Log on the day you woke up.", Distractions: sum(tab, (v) => +v[1]) + " minutes logged", Money: "Income \u20B9" + sum(tab, (v) => v[2] === "Income" ? +v[1] : 0) }[tab] || help[tab] || "";
-    $("list").innerHTML = (tab === "Alarms" ? data.filter((r) => alarm(r)).sort((x, y) => alarm(x).time.localeCompare(alarm(y).time)) : rows.filter((r) => r.t === tab)).map((r) => {
+    $("list").innerHTML = (tab === "Alarms" ? data.filter((r) => alarm(r)).map((r) => ({ r, n: nextTime(r) })).sort((x, y) => x.n - y.n).map((x) => x.r) : rows.filter((r) => !r.definition && section(r) === tab)).map((r) => {
       let v = r.v, i = data.indexOf(r), sub = tab === "Gym" ? v[1] + " sets \xD7 " + v[2] + " reps \xB7 " + v[3] + " kg" : tab === "Sleep" ? hm(duration(...v)) + " \xB7 " + v[2] : tab === "Money" ? v[2] + " \xB7 \u20B9" + v[1] : tab === "Distractions" ? v[1] + " min \xB7 " + v[2] : extra(r);
-      sub = [tab === "Alarms" ? r.t === "Alarms" ? "" : r.t : sub, describe(r)].filter(Boolean).join(" \xB7 ");
+      let n = tab === "Alarms" ? nextTime(r) : 0;
+      sub = [n === Infinity ? "No upcoming alert" : n ? "Next " + new Date(n + 198e5).toISOString().slice(0, 10) : "", r.origin ? "Moved from " + r.origin : "", tab === "Alarms" ? r.t === "Alarms" ? "" : r.t : sub, describe(r)].filter(Boolean).join(" \xB7 ");
       return "<article>" + (["Habits", "Work", "Routines", "Bills"].includes(tab) ? '<button aria-label="Toggle completion" data-done="' + i + '" class="' + (done(r) ? "hot" : "") + '">' + (done(r) ? "\u2713" : "\u25CB") + "</button>" : "") + "<div>" + esc(tab === "Sleep" ? v[0] + " \u2013 " + v[1] : tab === "Water" ? v[0] + " ml" : tab === "Smoking" ? v[0] + " cigarettes" : v[0]) + "<small>" + esc(sub) + '</small></div><button data-edit="' + i + '">Edit</button></article>';
     }).join("") || "<p>No entries yet. Tap + Add to begin.</p>";
   }
@@ -21103,14 +21256,9 @@ ${suffix}`;
     if (!date.value) date.value = day();
     render();
   };
-  $("tabs").onclick = (e) => {
-    if (e.target.tagName === "BUTTON") {
-      tab = e.target.textContent;
-      render();
-    }
-  };
   $("list").onclick = (e) => {
-    let { done, edit } = e.target.dataset;
+    let { done, edit, move } = e.target.dataset;
+    if (move != null) return moveTask(+move);
     if (edit != null) openForm(+edit);
     if (done != null) {
       let r = structuredClone(data[done]), d = stamp(r, date.value);
@@ -21119,15 +21267,16 @@ ${suffix}`;
     }
   };
   function openForm(i) {
+    if (i === -1 && tab === "Agenda") return picker();
     editing = data[i];
     let r = editing;
-    if (r && r.t !== tab) {
-      tab = r.t;
-      date.value = r.d;
+    if (r && section(r) !== tab) {
+      tab = section(r);
+      if (!scheduled(r, date.value)) date.value = r.d;
       render();
     }
-    $("caption").textContent = (r ? "Edit " : "Add ") + tab;
-    $("fields").innerHTML = types[tab].filter((n) => n !== "Time").map((n, j) => {
+    $("caption").textContent = (r ? "Edit " : "Add ") + label(tab);
+    $("fields").innerHTML = (types[tab] || ["Entry"]).filter((n) => n !== "Time").map((n, j) => {
       let v = r?.v[j] ?? "", num = /Amount|Sets|Reps|Weight|Minutes|Cigarettes|Target|Progress|Millilitres/.test(n), time = /^(Time|Bedtime|Wake time)$/.test(n);
       return "<label>" + (n.includes("|") ? "Type" : n) + (n.includes("|") ? "<select>" + n.split("|").map((x) => "<option " + (x === v ? "selected" : "") + ">" + x + "</option>").join("") + "</select>" : "<input maxlength=250 " + (num ? "type=number min=0 step=" + (/Sets|Reps|Minutes/.test(n) ? 1 : 0.01) : time ? "type=time" : "") + ' value="' + esc(v) + '" ' + (["Notes", "Project", "Trigger"].includes(n) ? "" : "required") + ">") + "</label>";
     }).join("");
@@ -21293,12 +21442,12 @@ ${suffix}`;
   var loaded = false;
   var generation = 0;
   function weekView() {
-    const base = /* @__PURE__ */ new Date(date.value + "T12:00:00");
-    base.setDate(base.getDate() - (base.getDay() + 6) % 7);
+    const base2 = /* @__PURE__ */ new Date(date.value + "T12:00:00");
+    base2.setDate(base2.getDate() - (base2.getDay() + 6) % 7);
     $("week").innerHTML = Array.from({ length: 7 }, (_, i) => {
-      let d = new Date(base);
-      d.setDate(base.getDate() + i);
-      let s = day(d), has = data.some((r) => r.done.includes(s) || !repeat(r.t) && r.d === s);
+      let d = new Date(base2);
+      d.setDate(base2.getDate() + i);
+      let s = day(d), has = data.some((r) => !r.definition && (r.done.includes(s) || !repeat(r.t) && r.d === s));
       return '<button data-date="' + s + '" class="' + (s === date.value ? "hot" : "") + '"><span>' + ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][i] + "</span>" + d.getDate() + '<i style="opacity:' + (has ? 1 : 0) + '"></i></button>';
     }).join("");
     $("trash").innerHTML = trash.map((r, i) => "<article><div>" + esc(r.v[0]) + "<small>" + esc(r.t) + " \xB7 " + esc(r.d) + '</small></div><button data-index="' + i + '">Restore</button></article>').join("") || "<p>Nothing deleted</p>";
@@ -21311,16 +21460,16 @@ ${suffix}`;
     }
   };
   function valid(r) {
-    return r && (!r.reminder || schedules.includes(r.reminder.mode) && /^([01]\d|2[0-3]):[0-5]\d$/.test(r.reminder.time) && /^\d{4}-\d\d-\d\d$/.test(r.reminder.start) && Number.isFinite(Date.parse(r.reminder.start))) && Object.hasOwn(types, r.t) && Array.isArray(r.v) && r.v.length === types[r.t].length && r.v.every((x) => typeof x === "string") && typeof r.d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r.d) && Array.isArray(r.done) && r.done.every((x) => typeof x === "string");
+    return r && (!r.group || typeof r.group === "string" && /^custom-[a-f0-9-]{36}$/.test(r.group) && r.t === "Notes") && (!r.reminder || schedules.includes(r.reminder.mode) && /^([01]\d|2[0-3]):[0-5]\d$/.test(r.reminder.time) && /^\d{4}-\d\d-\d\d$/.test(r.reminder.start) && Number.isFinite(Date.parse(r.reminder.start))) && Object.hasOwn(types, r.t) && Array.isArray(r.v) && r.v.length === types[r.t].length && r.v.every((x) => typeof x === "string") && typeof r.d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r.d) && Array.isArray(r.done) && r.done.every((x) => typeof x === "string");
   }
   function clean(r) {
-    return { t: r.t, v: r.v, d: r.d, done: r.done, reminder: r.reminder };
+    return { t: r.t, v: r.v, d: r.d, done: r.done, reminder: r.reminder, group: r.group, definition: r.definition, origin: r.origin };
   }
   function payload(r) {
-    return { category: r.t, entry_date: r.d, data: { values: r.v, done: r.done, reminder: r.reminder } };
+    return { category: r.t, entry_date: r.d, data: { values: r.v, done: r.done, reminder: r.reminder, group: r.group, definition: r.definition, origin: r.origin } };
   }
   function unpack(x) {
-    let r = { id: x.id, t: x.category, d: x.entry_date, v: x.data?.values, done: x.data?.done, reminder: x.data?.reminder, rev: x.updated_at };
+    let r = { id: x.id, t: x.category, d: x.entry_date, v: x.data?.values, done: x.data?.done, reminder: x.data?.reminder, group: x.data?.group, definition: x.data?.definition, origin: x.data?.origin, rev: x.updated_at };
     if (!valid(r)) throw Error("Unrecognized record. Your cloud data is unchanged.");
     return r;
   }
@@ -21396,6 +21545,10 @@ ${suffix}`;
       if (a.mode === "Once" && a.start + "T" + a.time <= istNow().slice(0, 16) && JSON.stringify(a) !== JSON.stringify(alarm(editing))) return alert("Select a future time or tap Tomorrow.");
       if (tab === "Routines" && $("nextRing").textContent.startsWith("No upcoming") && JSON.stringify(a) !== JSON.stringify(alarm(editing))) return alert("Choose a date matching the routine days.");
     }
+    if (!editing && !Object.hasOwn(types, tab)) {
+      item.t = "Notes";
+      item.group = tab;
+    }
     item.reminder = a;
     write(item);
   };
@@ -21451,6 +21604,8 @@ ${suffix}`;
   $("bring").onclick = () => merge(prior);
   $("sync").onclick = () => run();
   function lock() {
+    $("picker").close();
+    $("cal").close();
     generation++;
     active = false;
     loaded = false;
@@ -21522,7 +21677,7 @@ ${suffix}`;
     if (session) enter();
   });
   function refresh() {
-    if (active && !busy && !$("modal").open && !document.hidden && $("state").textContent !== "Check sync") run();
+    if (active && !busy && !document.querySelector("dialog[open]") && !document.hidden && $("state").textContent !== "Check sync") run();
   }
   window.addEventListener("focus", refresh);
   window.addEventListener("online", refresh);
@@ -21535,6 +21690,7 @@ ${suffix}`;
   var stamp = (r, d) => r.t === "Bills" ? d.slice(0, 7) : d;
   function scheduled(r, d) {
     if (r.t === "Alarms") return occurs(alarm(r), d);
+    if (r.definition) return false;
     if (!repeat(r.t)) return r.d === d;
     if (r.d > d) return false;
     if (r.t === "Routines" && r.v[1] !== "Daily") return [0, 6].includes((/* @__PURE__ */ new Date(d + "T12:00")).getDay()) === (r.v[1] === "Weekend");
@@ -21564,12 +21720,13 @@ ${suffix}`;
     return (prefs.minutes || 25) * 60;
   }
   left = lengthSec();
-  for (let id of ["minutes", "nickname", "budget"]) $(id).value = prefs[id] || (id === "minutes" ? 25 : "");
+  for (let id of ["minutes", "nickname", "budget", "baseline", "cost"]) $(id).value = prefs[id] || (id === "minutes" ? 25 : "");
   $("apply").onclick = () => {
     let minutes = +$("minutes").value, budget = +$("budget").value;
     if (!Number.isInteger(minutes) || minutes < 1 || minutes > 180 || budget < 0) return alert("Use 1\u2013180 whole minutes and a non-negative budget.");
     if (until || left !== lengthSec()) return alert("Finish or reset the timer first.");
-    prefs = { nickname: $("nickname").value.trim(), minutes, budget };
+    if (!["baseline", "cost"].every((id) => $(id).checkValidity())) return alert("Use non-negative numbers.");
+    prefs = { baseline: +$("baseline").value, cost: +$("cost").value, nickname: $("nickname").value.trim(), minutes, budget };
     localStorage.setItem("f1-pref", JSON.stringify(prefs));
     left = lengthSec();
     render();
@@ -21611,9 +21768,9 @@ ${suffix}`;
   }
   function overview() {
     let d = date.value, k = daily(d), m = summary(d), p = k.Completion;
-    $("greet").textContent = prefs.nickname ? "Hello, " + prefs.nickname : "Daily overview";
-    const card = (t, label, v, desc, first = false) => '<button data-log="' + t + '">' + (first ? '<span class="dial" style="background:conic-gradient(#26321b ' + (p || 0) + '%,#aace62 0)"><b>\u2713</b></span>' : "") + "<div><small>" + label + "</small><strong>" + v + "</strong><small>" + desc + "</small></div></button>";
-    $("overview").innerHTML = card("Habits", "Daily progress", p == null ? "\u2014" : p + "%", k.completed + " of " + k.total + " planned", true) + card("Money", "Month spent", money(m.out), prefs.budget ? money(prefs.budget - m.out) + " left" : "Today " + money(k.Spending)) + card("Sleep", "Sleep", k.Sleep == null ? "\u2014" : hm(k.Sleep), k.Sleep == null ? "Log last night" : "Logged duration") + card("Focus", "Deep work", k.Focus == null ? "\u2014" : hm(k.Focus), k.Distractions == null ? "No distractions logged" : k.Distractions + " min distracted");
+    $("greet").textContent = prefs.nickname ? "Hello, " + prefs.nickname : "";
+    const card = (t, label2, v, desc, first = false) => '<button data-log="' + t + '">' + (first ? '<span class="dial" style="background:conic-gradient(#26321b ' + (p || 0) + '%,#aace62 0)"><b>\u2713</b></span>' : "") + "<div><small>" + label2 + "</small><strong>" + v + "</strong><small>" + desc + "</small></div></button>";
+    $("overview").innerHTML = card("Agenda", "Daily progress", p == null ? "\u2014" : p + "%", k.completed + " of " + k.total + " planned", true) + card("Money", "Month spent", money(m.out), prefs.budget ? money(prefs.budget - m.out) + " left" : "Today " + money(k.Spending)) + card("Sleep", "Sleep", k.Sleep == null ? "\u2014" : hm(k.Sleep), k.Sleep == null ? "Log last night" : "Logged duration") + card("Focus", "Deep work", k.Focus == null ? "\u2014" : hm(k.Focus), k.Distractions == null ? "No distractions logged" : k.Distractions + " min distracted");
     $("upcoming").innerHTML = "<h2>Month overview</h2>" + [["Income", m.inc], ["Paid & spent", m.out], ["Net balance", m.inc - m.out], ["Unpaid bills", m.pending]].map(([l, n]) => "<article><div>" + l + "</div><b>" + money(n) + "</b></article>").join("") + '<button data-log="Bills">Manage bills</button><p>Monthly spending includes paid bills. Daily spending uses Money entries only.</p>';
     analytics();
   }
@@ -21645,12 +21802,20 @@ ${suffix}`;
     let id = e.target.dataset.to;
     if (id === "greet") {
       date.value = day();
+      tab = "Agenda";
+      expanded = false;
       render();
       window.scrollTo(0, 0);
-    } else if (id) $(id).scrollIntoView();
+    } else if (id) {
+      if (id === "tabs") {
+        expanded = true;
+        menu();
+      }
+      $(id).scrollIntoView();
+    }
   };
   $("quick").onclick = () => {
-    if (loaded) openForm(-1);
+    if (loaded) picker();
   };
   async function setupPhone(action) {
     const status = $("pushStatus");
