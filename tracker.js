@@ -9928,12 +9928,12 @@ Suggested solution: ${env.workaround}`;
     *   - `objects` table permissions: `select`
     * - Refer to the [Storage guide](/docs/guides/storage/security/access-control) on how access control works
     */
-    async createSignedUrls(paths, expiresIn, options) {
+    async createSignedUrls(paths2, expiresIn, options) {
       var _this9 = this;
       return _this9.handleOperation(async () => {
         const data2 = await post(_this9.fetch, `${_this9.url}/object/sign/${_this9.bucketId}`, {
           expiresIn,
-          paths
+          paths: paths2
         }, { headers: _this9.headers });
         const query = new URLSearchParams();
         if (options === null || options === void 0 ? void 0 : options.download) query.set("download", options.download === true ? "" : options.download);
@@ -10204,10 +10204,10 @@ Suggested solution: ${env.workaround}`;
     *   - `objects` table permissions: `delete` and `select`
     * - Refer to the [Storage guide](/docs/guides/storage/security/access-control) on how access control works
     */
-    async remove(paths) {
+    async remove(paths2) {
       var _this12 = this;
       return _this12.handleOperation(async () => {
-        return await remove(_this12.fetch, `${_this12.url}/object/${_this12.bucketId}`, { prefixes: paths }, { headers: _this12.headers });
+        return await remove(_this12.fetch, `${_this12.url}/object/${_this12.bucketId}`, { prefixes: paths2 }, { headers: _this12.headers });
       });
     }
     /**
@@ -13325,9 +13325,9 @@ Suggested solution: ${env.workaround}`;
         const links = (_g = (_f = response.headers.get("link")) === null || _f === void 0 ? void 0 : _f.split(",")) !== null && _g !== void 0 ? _g : [];
         if (links.length > 0) {
           links.forEach((link) => {
-            const page = parseInt(link.split(";")[0].split("=")[1].substring(0, 1));
+            const page2 = parseInt(link.split(";")[0].split("=")[1].substring(0, 1));
             const rel = JSON.parse(link.split(";")[1].split("=")[1]);
-            pagination[`${rel}Page`] = page;
+            pagination[`${rel}Page`] = page2;
           });
           pagination.total = parseInt(total);
         }
@@ -13695,9 +13695,9 @@ Suggested solution: ${env.workaround}`;
         const links = (_g = (_f = response.headers.get("link")) === null || _f === void 0 ? void 0 : _f.split(",")) !== null && _g !== void 0 ? _g : [];
         if (links.length > 0) {
           links.forEach((link) => {
-            const page = parseInt(link.split(";")[0].split("=")[1].substring(0, 1));
+            const page2 = parseInt(link.split(";")[0].split("=")[1].substring(0, 1));
             const rel = JSON.parse(link.split(";")[1].split("=")[1]);
-            pagination[`${rel}Page`] = page;
+            pagination[`${rel}Page`] = page2;
           });
           pagination.total = parseInt(total);
         }
@@ -21062,7 +21062,7 @@ ${suffix}`;
   }
   if (shouldShowDeprecationWarning()) console.warn("\u26A0\uFE0F  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715");
 
-  // v6.js
+  // v7.js
   var $ = (id) => document.getElementById(id);
   var key = "formate-one-v1";
   var day = (d = /* @__PURE__ */ new Date()) => new Date(+d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
@@ -21101,12 +21101,9 @@ ${suffix}`;
       if (e.target.id === "more") {
         expanded = !expanded;
         menu();
+        paintTabs();
       }
-      if (e.target.dataset.cat) {
-        tab = e.target.dataset.cat;
-        expanded = false;
-        render();
-      }
+      if (e.target.dataset.cat) go(e.target.dataset.cat);
     };
   }
   function picker() {
@@ -21208,7 +21205,6 @@ ${suffix}`;
     if (!b) return;
     if (b.dataset.day) {
       date.value = b.dataset.day;
-      tab = "Agenda";
       $("cal").close();
       render();
     } else if (b.dataset.step) {
@@ -21220,7 +21216,8 @@ ${suffix}`;
     if (!base.includes(tab) && !Object.hasOwn(types, tab) && !groups().some((r) => r.group === tab)) tab = "Agenda";
     menu();
     upNext();
-    $("manage").innerHTML = "<div class=row><h2>Custom sections</h2><button id=newGroup>\uFF0B Section</button></div><p>Text logs with optional reminders. Find them in More.</p>" + groups().map((r) => "<article><div>" + esc(r.v[0]) + '</div><button data-rename="' + data.indexOf(r) + '">Rename</button><button data-archive="' + data.indexOf(r) + '">Remove</button></article>').join("");
+    paintPage();
+    $("manage").innerHTML = "<div class=row><h2>Custom sections</h2><button id=newGroup>\uFF0B Section</button></div><p>Text logs with optional reminders. Find them in Logs.</p>" + groups().map((r) => "<article><div>" + esc(r.v[0]) + '</div><button data-rename="' + data.indexOf(r) + '">Rename</button><button data-archive="' + data.indexOf(r) + '">Remove</button></article>').join("");
     $("upcoming").innerHTML += "<article><div>After unpaid bills</div><b>" + money(m.inc - m.out - m.pending) + "</b></article><button id=salary>\uFF0B Salary / income</button>";
     $("salary").onclick = () => {
       go("Money");
@@ -21237,7 +21234,6 @@ ${suffix}`;
     overview();
     extras(date.value, summary(date.value));
     let d = date.value, rows = data.filter((r) => scheduled(r, d)), hab = rows.filter((r) => r.t === "Habits"), done = (r) => r.done.includes(stamp(r, d)), sum = (t, f) => rows.filter((r) => r.t === t).reduce((a, r) => a + f(r.v), 0);
-    $("heading").textContent = d === day() ? "Today" : "Daily log";
     $("stats").innerHTML = [["Habits", hab.filter(done).length + " / " + hab.length], ["Spent", "\u20B9" + sum("Money", (v) => v[2] === "Expense" ? +v[1] : 0).toLocaleString("en-IN")], ["Sleep", hm(sum("Sleep", (v) => duration(...v)))]].map(([k, v]) => "<div><small>" + k + "</small><strong>" + v + "</strong></div>").join("");
     if (tab === "Agenda") {
       agenda(d);
@@ -21262,8 +21258,16 @@ ${suffix}`;
     if (edit != null) openForm(+edit);
     if (done != null) {
       let r = structuredClone(data[done]), d = stamp(r, date.value);
-      r.done = r.done.includes(d) ? r.done.filter((x) => x !== d) : r.done.concat(d);
-      write(r);
+      let completing = !r.done.includes(d);
+      r.done = completing ? r.done.concat(d) : r.done.filter((x) => x !== d);
+      write(r)?.then(() => {
+        if (completing && active && data.some((x) => x.id === r.id && x.done.includes(d))) {
+          $("kudos").textContent = "Nova \xB7 " + (daily(date.value).Completion === 100 ? "Daily goal reached!" : "Nice work! Task checked off.");
+          $("kudos").hidden = false;
+          clearTimeout(praise);
+          praise = setTimeout(() => $("kudos").hidden = true, 2300);
+        }
+      });
     }
   };
   function openForm(i) {
@@ -21271,6 +21275,9 @@ ${suffix}`;
     editing = data[i];
     let r = editing;
     if (r && section(r) !== tab) {
+      page = "logs";
+      expanded = false;
+      lastLog = section(r);
       tab = section(r);
       if (!scheduled(r, date.value)) date.value = r.d;
       render();
@@ -21399,6 +21406,7 @@ ${suffix}`;
     tick();
   };
   function notify(msg) {
+    $("assistant").close();
     hush();
     $("ring").hidden = false;
     $("notice").textContent = msg;
@@ -21476,10 +21484,10 @@ ${suffix}`;
   async function pull(g) {
     const rows = [];
     for (let i = 0; ; i += 250) {
-      const { data: page, error } = await table().select("*").order("created_at").order("id").range(i, i + 249);
+      const { data: page2, error } = await table().select("*").order("created_at").order("id").range(i, i + 249);
       if (error) throw Error("Could not load records. Check your connection and try Sync now.");
-      rows.push(...page);
-      if (page.length < 250) break;
+      rows.push(...page2);
+      if (page2.length < 250) break;
     }
     if (g !== generation) return;
     const current = rows.filter((r) => !r.deleted_at).map(unpack), removed = rows.filter((r) => r.deleted_at).map(unpack);
@@ -21604,6 +21612,12 @@ ${suffix}`;
   $("bring").onclick = () => merge(prior);
   $("sync").onclick = () => run();
   function lock() {
+    $("kudos").hidden = true;
+    $("assistant").close();
+    page = "today";
+    lastLog = "Habits";
+    expanded = false;
+    tab = "Agenda";
     $("picker").close();
     $("cal").close();
     generation++;
@@ -21790,29 +21804,12 @@ ${suffix}`;
   }
   $("period").onchange = analytics;
   function go(t) {
-    tab = t;
-    render();
-    $("tabs").scrollIntoView();
+    navigate(t === "Agenda" ? "today" : "logs", t);
   }
   for (let id of ["overview", "upcoming"]) $(id).onclick = (e) => {
     let t = e.target.closest("button")?.dataset.log;
-    if (t) go(t);
-  };
-  $("dock").onclick = (e) => {
-    let id = e.target.dataset.to;
-    if (id === "greet") {
-      date.value = day();
-      tab = "Agenda";
-      expanded = false;
-      render();
-      window.scrollTo(0, 0);
-    } else if (id) {
-      if (id === "tabs") {
-        expanded = true;
-        menu();
-      }
-      $(id).scrollIntoView();
-    }
+    if (t === "Agenda") $("title").scrollIntoView({ block: "center" });
+    else if (t) go(t);
   };
   $("quick").onclick = () => {
     if (loaded) picker();
@@ -21858,4 +21855,115 @@ ${suffix}`;
   $("allowPush").onclick = () => setupPhone("enable");
   $("stopPush").onclick = () => setupPhone("disable");
   $("tryPush").onclick = () => setupPhone("test");
+  var praise;
+  var page = "today";
+  var lastLog = "Habits";
+  var paths = {
+    today: "M3 10 12 3l9 7v10H15v-7H9v7H3Z",
+    logs: "M9 5H21M9 12H21M9 19H21M3 5h1M3 12h1M3 19h1",
+    insights: "M4 20V10M12 20V4M20 20V14",
+    settings: "M3 7h8m4 0h6M3 17h3m4 0h11M11 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M6 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0",
+    add: "M12 4v16M4 12h16",
+    star: "M12 2Q13 11 22 12Q13 13 12 22Q11 13 2 12Q11 11 12 2Z",
+    Money: "M3 7h18v13H3V6l14-3v4M21 12h-6v4h6",
+    Sleep: "M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z",
+    Focus: "M12 3a9 9 0 1 0 .1 0M12 8v5l3 2",
+    Agenda: "M3 12l6 6L21 5"
+  };
+  function icon(key2) {
+    return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="' + paths[key2] + '"/></svg>';
+  }
+  var pages = ["today", "logs", "add", "insights", "settings"];
+  for (const [i, b] of [...$("dock").children].entries()) {
+    const k = pages[i];
+    b.innerHTML = icon(k) + (k === "add" ? "Add" : b.textContent);
+    if (k === "add") continue;
+    b.dataset.page = k;
+    b.onclick = () => {
+      if (k === "today") date.value = day();
+      navigate(k, k === "logs" ? lastLog : "Agenda");
+    };
+  }
+  $("ask").insertAdjacentHTML("afterbegin", icon("star"));
+  function navigate(k, t) {
+    page = k;
+    tab = t;
+    expanded = false;
+    if (k === "logs") lastLog = t;
+    render();
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+  function paintTabs() {
+    $("tabs").classList.toggle("wide", expanded);
+    $("more").setAttribute("aria-expanded", expanded);
+    for (let b of $("tabs").querySelectorAll("[data-cat]")) b.setAttribute("aria-pressed", b.dataset.cat === tab);
+  }
+  function paintPage() {
+    const home = page === "today", logs = page === "logs", settings = page === "settings", d = date.value;
+    $("app").dataset.page = page;
+    for (let b of $("dock").querySelectorAll("[data-page]")) b.setAttribute("aria-current", b.dataset.page === page ? "page" : "false");
+    paintTabs();
+    $("hero").hidden = !home;
+    $("daybar").hidden = settings;
+    $("week").hidden = !home;
+    $("overview").hidden = !home;
+    $("board").hidden = !(logs || home);
+    $("tabs").hidden = !logs;
+    $("side").hidden = !home && !["Money", "Bills", "Focus"].includes(tab);
+    $("next6").hidden = !home;
+    $("timer").hidden = !home && tab !== "Focus";
+    $("upcoming").hidden = !home && !["Money", "Bills"].includes(tab);
+    for (let id of ["review", "reports"]) $(id).hidden = page !== "insights";
+    for (let id of ["alerts", "manage", "prefs", "history"]) $(id).hidden = !settings;
+    document.querySelector("footer").hidden = !settings;
+    $("tools").parentElement.dataset.label = "Settings";
+    $("heading").textContent = logs ? "Logs \xB7 " + label(tab) : home ? d === day() ? "Today" : "Daily log" : "Insights";
+    $("eyebrow").textContent = (/* @__PURE__ */ new Date(d + "T12:00")).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
+    const h = +istNow().slice(11, 13), name = prefs.nickname;
+    $("greet").textContent = d === day() ? "Good " + (h < 12 ? "morning" : h < 17 ? "afternoon" : "evening") + (name ? ", " + name : "") + "!" : "Your day at a glance";
+    const k = daily(d), n = k.total - k.completed;
+    $("brief").textContent = !loaded ? "Getting your agenda\u2026" : !k.total ? "Add a habit or task to get started." : n ? k.completed + " of " + k.total + " tasks done. " + n + " to go." : "You finished all " + k.total + " tasks. Nice work!";
+    for (let b of $("overview").children) {
+      const key2 = b.dataset.log;
+      if (key2 !== "Agenda") b.insertAdjacentHTML("afterbegin", icon(key2));
+      else {
+        const dial = b.querySelector(".dial");
+        dial.style.background = "conic-gradient(#71ffeb " + (k.Completion || 0) + "%,#ffffff25 0)";
+        dial.firstElementChild.innerHTML = icon(key2);
+      }
+    }
+  }
+  function reply(choice) {
+    const d = date.value, k = daily(d);
+    let answer = "";
+    if (choice === "My tasks") {
+      const pending = data.filter((r) => scheduled(r, d) && (["Habits", "Work", "Routines"].includes(r.t) || r.t === "Bills" && dueOn(r, d.slice(0, 7)) <= d) && !r.done.includes(stamp(r, d)));
+      answer = pending.length ? "Still open for " + d + "\n" + pending.map((r) => "\u2022 " + r.v[0]).join("\n") : "Nothing pending for " + d + ".";
+    } else if (choice === "Next alert") {
+      const next = data.map((r) => ({ r, time: nextTime(r) })).filter((x) => isFinite(x.time)).sort((a, b) => a.time - b.time)[0];
+      answer = next ? next.r.v[0] + "\n" + new Date(next.time).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }) + " IST" : "No upcoming alerts. Tap Set reminder to add one.";
+    } else if (choice === "My progress") {
+      answer = d + " \xB7 " + k.completed + " of " + k.total + " tasks done\nFocus: " + hm(k.Focus || 0) + " \xB7 Water: " + (k.Water || 0) + " ml\nSpending: " + money(k.Spending);
+    } else if (choice === "Focus timer") {
+      $("assistant").close();
+      go("Focus");
+      $("timer").scrollIntoView({ block: "center" });
+      $("start").focus({ preventScroll: true });
+      return;
+    } else if (choice === "Set reminder") {
+      $("assistant").close();
+      go("Alarms");
+      openForm(-1);
+      return;
+    } else answer = "Hi, I\u2019m Nova. " + $("brief").textContent + "\n" + ($("next6").querySelector("[data-open]") ? "Next alert \xB7 " + $("next6").querySelector("b").textContent + " \xB7 " + $("next6").querySelector("div:last-child small").textContent : "What would you like to do?");
+    $("answer").textContent = answer;
+  }
+  $("ask").onclick = $("bot").onclick = () => {
+    reply();
+    $("assistant").showModal();
+  };
+  $("questions").onclick = (e) => {
+    if (e.target.matches("button")) reply(e.target.textContent);
+  };
+  $("closeNova").onclick = () => $("assistant").close();
 })();
