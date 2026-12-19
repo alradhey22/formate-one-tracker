@@ -21062,7 +21062,7 @@ ${suffix}`;
   }
   if (shouldShowDeprecationWarning()) console.warn("\u26A0\uFE0F  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715");
 
-  // v8.js
+  // v9.js
   var $ = (id) => document.getElementById(id);
   var key = "formate-one-v1";
   var day = (d = /* @__PURE__ */ new Date()) => new Date(+d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
@@ -21167,14 +21167,14 @@ ${suffix}`;
   };
   function agenda(d) {
     let list = data.filter((r) => scheduled(r, d) && (["Work", "Habits", "Routines"].includes(r.t) || r.t === "Bills" && dueOn(r, d.slice(0, 7)) <= d));
-    let done = (r) => r.done.includes(stamp(r, d)), clock = (r) => occurs(alarm(r), d) ? alarm(r).time : "";
-    list.sort((a, b) => done(a) - done(b) || (clock(a) || "99").localeCompare(clock(b) || "99"));
+    let done = (r) => r.done.includes(stamp(r, d)), clock = (r) => r.plan?.start || (occurs(alarm(r), d) ? alarm(r).time : "");
+    list.sort((a, b) => done(a) - done(b) || priority(a) - priority(b) || (clock(a) || "99").localeCompare(clock(b) || "99"));
     let past = data.filter((r) => r.t === "Work" && r.d < d && !r.done.length).sort((a, b) => b.d.localeCompare(a.d));
     $("title").textContent = "My day";
     $("hint").textContent = list.filter((r) => !done(r)).length + " pending \xB7 Habits, work, routines & due bills";
     $("list").innerHTML = list.map((r) => {
       let i = data.indexOf(r);
-      return '<article><button aria-label="Toggle completion" data-done="' + i + '" class="' + (done(r) ? "hot" : "") + '">' + (done(r) ? "\u2713" : "\u25CB") + '</button><div class="' + (done(r) ? "finished" : "") + '">' + esc(r.v[0]) + "<small>" + [r.t, clock(r) ? clock(r) + " IST" : "", r.t === "Habits" ? extra(r) : r.t === "Bills" ? money(+r.v[1]) : r.v[1]].filter(Boolean).map(esc).join(" \xB7 ") + '</small></div><button data-edit="' + i + '">Edit</button></article>';
+      return '<article><button aria-label="Toggle completion" data-done="' + i + '" class="' + (done(r) ? "hot" : "") + '">' + (done(r) ? "\u2713" : "\u25CB") + '</button><div class="' + (done(r) ? "finished" : "") + '">' + tag9(r) + esc(r.v[0]) + "<small>" + [r.t, clock(r) ? clock(r) + " IST" : "", r.t === "Habits" ? extra(r) : r.t === "Bills" ? money(+r.v[1]) : r.v[1]].filter(Boolean).map(esc).join(" \xB7 ") + '</small></div><button data-edit="' + i + '">Edit</button></article>';
     }).join("") || "<p>Start with one habit or a work task.</p>";
     if (past.length) $("list").innerHTML += "<details><summary>Earlier unfinished work (" + past.length + ")</summary>" + past.map((r) => "<article><div>" + esc(r.v[0]) + "<small>" + esc(r.d) + '</small></div><button data-move="' + data.indexOf(r) + '">Move here</button></article>').join("") + "</details>";
   }
@@ -21217,7 +21217,7 @@ ${suffix}`;
     menu();
     upNext();
     paintPage();
-    $("manage").innerHTML = "<div class=row><h2>Custom sections</h2><button id=newGroup>\uFF0B Section</button></div><p>Text logs with optional reminders. Find them in Logs.</p>" + groups().map((r) => "<article><div>" + esc(r.v[0]) + '</div><button data-rename="' + data.indexOf(r) + '">Rename</button><button data-archive="' + data.indexOf(r) + '">Remove</button></article>').join("");
+    $("manage").innerHTML = "<div class=row><h2>Custom sections</h2><button id=newGroup>\uFF0B Section</button></div><p>Text logs with optional reminders. Find them in Track.</p>" + groups().map((r) => "<article><div>" + esc(r.v[0]) + '</div><button data-rename="' + data.indexOf(r) + '">Rename</button><button data-archive="' + data.indexOf(r) + '">Remove</button></article>').join("");
     $("upcoming").innerHTML += "<article><div>After unpaid bills</div><b>" + money(m.inc - m.out - m.pending) + "</b></article><button id=salary>\uFF0B Salary / income</button>";
     $("salary").onclick = () => {
       go("Money");
@@ -21245,7 +21245,7 @@ ${suffix}`;
       let v = r.v, i = data.indexOf(r), sub = tab === "Gym" ? v[1] + " sets \xD7 " + v[2] + " reps \xB7 " + v[3] + " kg" : tab === "Sleep" ? hm(duration(...v)) + " \xB7 " + v[2] : tab === "Money" ? v[2] + " \xB7 \u20B9" + v[1] : tab === "Distractions" ? v[1] + " min \xB7 " + v[2] : extra(r);
       let n = tab === "Alarms" ? nextTime(r) : 0;
       sub = [n === Infinity ? "No upcoming alert" : n ? "Next " + new Date(n + 198e5).toISOString().slice(0, 10) : "", r.origin ? "Moved from " + r.origin : "", tab === "Alarms" ? r.t === "Alarms" ? "" : r.t : sub, describe(r)].filter(Boolean).join(" \xB7 ");
-      return "<article>" + (["Habits", "Work", "Routines", "Bills"].includes(tab) ? '<button aria-label="Toggle completion" data-done="' + i + '" class="' + (done(r) ? "hot" : "") + '">' + (done(r) ? "\u2713" : "\u25CB") + "</button>" : "") + "<div>" + esc(tab === "Sleep" ? v[0] + " \u2013 " + v[1] : tab === "Water" ? v[0] + " ml" : tab === "Smoking" ? v[0] + " cigarettes" : v[0]) + "<small>" + esc(sub) + '</small></div><button data-edit="' + i + '">Edit</button></article>';
+      return "<article>" + (["Habits", "Work", "Routines", "Bills"].includes(tab) ? '<button aria-label="Toggle completion" data-done="' + i + '" class="' + (done(r) ? "hot" : "") + '">' + (done(r) ? "\u2713" : "\u25CB") + "</button>" : "") + "<div>" + tag9(r) + esc(tab === "Sleep" ? v[0] + " \u2013 " + v[1] : tab === "Water" ? v[0] + " ml" : tab === "Smoking" ? v[0] + " cigarettes" : v[0]) + "<small>" + esc(sub) + '</small></div><button data-edit="' + i + '">Edit</button></article>';
     }).join("") || "<p>No entries yet. Tap + Add to begin.</p>";
   }
   date.onchange = () => {
@@ -21262,7 +21262,11 @@ ${suffix}`;
       r.done = completing ? r.done.concat(d) : r.done.filter((x) => x !== d);
       write(r)?.then(() => {
         if (completing && active && data.some((x) => x.id === r.id && x.done.includes(d))) {
-          $("kudos").textContent = "Nova \xB7 " + (daily(date.value).Completion === 100 ? "Daily goal reached!" : "Nice work! Task checked off.");
+          if (isPlan(r)) {
+            lastWin = { d: date.value, title: r.v[0], time: Date.now() };
+            if ($("future").open) paintFuture();
+          }
+          $("kudos").textContent = isPlan(r) ? "Future Me \xB7 " + (daily(date.value).Completion === 100 ? "All done. Respect!" : "Nice work!") + " +" + (points(r) + (mission(r, d) ? 25 : 0)) + " XP" : "Nova \xB7 Nice work!";
           $("kudos").hidden = false;
           clearTimeout(praise);
           praise = setTimeout(() => $("kudos").hidden = true, 2300);
@@ -21287,6 +21291,7 @@ ${suffix}`;
       let v = r?.v[j] ?? "", num = /Amount|Waist|Sets|Reps|Weight|Minutes|Cigarettes|Target|Progress|Millilitres/.test(n), time = /^(Time|Bedtime|Wake time)$/.test(n);
       return "<label>" + (n.includes("|") ? "Type" : n) + (n.includes("|") ? "<select>" + n.split("|").map((x) => "<option " + (x === v ? "selected" : "") + ">" + x + "</option>").join("") + "</select>" : "<input maxlength=250 " + (num ? "type=number min=0 step=" + (/Sets|Reps|Minutes/.test(n) ? 1 : 0.01) : time ? "type=time" : "") + ' value="' + esc(v) + '" ' + (["Notes", "Project", "Trigger"].includes(n) ? "" : "required") + ">") + "</label>";
     }).join("");
+    planning(r);
     setupReminder(r);
     if (["Focus", "Distractions"].includes(tab)) $("rem").insertAdjacentHTML("afterbegin", '<label>Start time \xB7 IST (optional)<input type=time id=startAt value="' + esc(String(r?.at || "")) + '"></label>');
     $("remove").hidden = !r;
@@ -21409,6 +21414,7 @@ ${suffix}`;
     tick();
   };
   function notify(msg) {
+    $("future").close();
     $("assistant").close();
     hush();
     $("ring").hidden = false;
@@ -21476,15 +21482,15 @@ ${suffix}`;
     return r && (!r.group || typeof r.group === "string" && /^custom-[a-f0-9-]{36}$/.test(r.group) && r.t === "Notes") && (!r.reminder || schedules.includes(r.reminder.mode) && /^([01]\d|2[0-3]):[0-5]\d$/.test(r.reminder.time) && /^\d{4}-\d\d-\d\d$/.test(r.reminder.start) && Number.isFinite(Date.parse(r.reminder.start))) && Object.hasOwn(types, r.t) && Array.isArray(r.v) && r.v.length === types[r.t].length && r.v.every((x) => typeof x === "string") && typeof r.d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r.d) && Array.isArray(r.done) && r.done.every((x) => typeof x === "string");
   }
   function clean(r) {
-    return { at: r.at, t: r.t, v: r.v, d: r.d, done: r.done, reminder: r.reminder, group: r.group, definition: r.definition, origin: r.origin };
+    return { plan: r.plan, at: r.at, t: r.t, v: r.v, d: r.d, done: r.done, reminder: r.reminder, group: r.group, definition: r.definition, origin: r.origin };
   }
   function payload(r) {
     const body = r.t === "Body";
-    return { category: body ? "Notes" : r.t, entry_date: r.d, data: { bodyMetrics: body ? r.v : void 0, at: r.at, values: body ? [r.v[0] + " kg \xB7 " + r.v[1] + " cm waist"] : r.v, done: r.done, reminder: r.reminder, group: r.group, definition: r.definition, origin: r.origin } };
+    return { category: body ? "Notes" : r.t, entry_date: r.d, data: { plan: r.plan, bodyMetrics: body ? r.v : void 0, at: r.at, values: body ? [r.v[0] + " kg \xB7 " + r.v[1] + " cm waist"] : r.v, done: r.done, reminder: r.reminder, group: r.group, definition: r.definition, origin: r.origin } };
   }
   function unpack(x) {
     const metrics = x.category === "Notes" && Array.isArray(x.data?.bodyMetrics) && x.data.bodyMetrics.length === 2 && x.data.bodyMetrics.every((n) => typeof n === "string" && Number.isFinite(+n) && +n > 0);
-    let r = { id: x.id, at: x.data?.at, t: metrics ? "Body" : x.category, d: x.entry_date, v: metrics ? x.data.bodyMetrics : x.data?.values, done: x.data?.done, reminder: x.data?.reminder, group: x.data?.group, definition: x.data?.definition, origin: x.data?.origin, rev: x.updated_at };
+    let r = { id: x.id, plan: x.data?.plan, at: x.data?.at, t: metrics ? "Body" : x.category, d: x.entry_date, v: metrics ? x.data.bodyMetrics : x.data?.values, done: x.data?.done, reminder: x.data?.reminder, group: x.data?.group, definition: x.data?.definition, origin: x.data?.origin, rev: x.updated_at };
     if (!valid(r)) throw Error("Unrecognized record. Your cloud data is unchanged.");
     return r;
   }
@@ -21566,7 +21572,8 @@ ${suffix}`;
       item.group = tab;
     }
     if ($("startAt")) item.at = $("startAt").value;
-    item.reminder = a;
+    if (!savePlan(item)) return;
+    item.reminder = a ? readReminder() : void 0;
     write(item);
   };
   $("remove").onclick = () => {
@@ -21601,7 +21608,9 @@ ${suffix}`;
   async function merge(rows) {
     if (!Array.isArray(rows) || !rows.every(valid)) throw Error("Invalid backup");
     const counts = /* @__PURE__ */ new Map(), pending = [];
-    const signature = (r) => JSON.stringify(clean(r));
+    const signature = (r) => JSON.stringify(clean(r), function(k, v) {
+      return k === "plan" && v ? Object.fromEntries(Object.entries(v).sort()) : v;
+    });
     for (const r of data) {
       let s = signature(r);
       counts.set(s, (counts.get(s) || 0) + 1);
@@ -21621,6 +21630,10 @@ ${suffix}`;
   $("bring").onclick = () => merge(prior);
   $("sync").onclick = () => run();
   function lock() {
+    $("future").close();
+    $("queue9").replaceChildren();
+    $("line9").textContent = "";
+    lastWin = null;
     quickFocus = false;
     clearPhotos();
     $("album").close();
@@ -21778,7 +21791,7 @@ ${suffix}`;
     let a = data.filter((r) => scheduled(r, d)), tasks = a.filter((r) => ["Work", "Habits", "Routines"].includes(r.t)), completed = tasks.filter((r) => r.done.includes(d)).length;
     let sum = (t, i = 0) => a.filter((r) => r.t === t).reduce((n, r) => n + Number(r.v[i]), 0), log = (t) => a.some((r) => r.t === t);
     let sleep3 = a.filter((r) => r.t === "Sleep").reduce((n, r) => n + duration(...r.v), 0);
-    return { Completion: tasks.length ? Math.round(100 * completed / tasks.length) : null, total: tasks.length, completed, Sleep: log("Sleep") ? sleep3 : null, Focus: log("Focus") ? sum("Focus", 1) : null, Distractions: log("Distractions") ? sum("Distractions", 1) : null, Smoking: log("Smoking") ? sum("Smoking") : null, Water: log("Water") ? sum("Water") : null, Spending: a.filter((r) => r.t === "Money" && r.v[2] === "Expense").reduce((n, r) => n + Number(r.v[1]), 0) };
+    return { Completion: weighted(tasks, d), total: tasks.length, completed, Sleep: log("Sleep") ? sleep3 : null, Focus: log("Focus") ? sum("Focus", 1) : null, Distractions: log("Distractions") ? sum("Distractions", 1) : null, Smoking: log("Smoking") ? sum("Smoking") : null, Water: log("Water") ? sum("Water") : null, Spending: a.filter((r) => r.t === "Money" && r.v[2] === "Expense").reduce((n, r) => n + Number(r.v[1]), 0) };
   }
   function summary(d) {
     let m = d.slice(0, 7), inc = 0, out = 0, pending = 0;
@@ -21806,7 +21819,7 @@ ${suffix}`;
     let n = +$("period").value, days = Array.from({ length: n }, (_, i) => shift(date.value, i + 1 - n)), values = days.map((d) => daily(d)[metric]), max = metric === "Completion" ? 100 : Math.max(1, ...values), nums = values.filter((x) => x != null), sum = nums.reduce((a, b) => a + b, 0);
     let fmt = (x) => x == null ? "No log" : metric === "Spending" ? money(x) : ["Focus", "Sleep", "Distractions"].includes(metric) ? hm(Math.round(x)) : Math.round(x * 10) / 10 + ({ Completion: "%", Water: " ml" }[metric] || "");
     let avg = ["Completion", "Sleep"].includes(metric);
-    $("chart").innerHTML = "<nav>" + ["Completion", "Spending", "Sleep", "Focus", "Distractions", "Smoking", "Water"].map((m) => '<button data-metric="' + m + '" class="' + (metric === m ? "hot" : "") + '">' + m + "</button>").join("") + "</nav><p>" + (avg ? "Daily average" : "Total") + " \xB7 " + (nums.length ? fmt(avg ? sum / nums.length : sum) : "No entries") + " \xB7 " + (metric === "Completion" ? "Habits, work & routines" : metric === "Spending" ? "Money entries only" : nums.length + " days logged") + "</p><div class=bars>" + values.map((v, i) => '<button data-i="' + i + '" aria-label="' + days[i] + " " + fmt(v) + '" style="height:' + Math.max(7, 100 * v / max) + "%;opacity:" + (v == null ? 0.16 : v === 0 ? 0.4 : 1) + '"></button>').join("") + "</div><div class=row><small>" + days[0] + "</small><small>" + date.value + "</small></div><p id=point>Tap a bar for the daily value.</p>";
+    $("chart").innerHTML = "<nav>" + ["Completion", "Spending", "Sleep", "Focus", "Distractions", "Smoking", "Water"].map((m) => '<button data-metric="' + m + '" class="' + (metric === m ? "hot" : "") + '">' + m + "</button>").join("") + "</nav><p>" + (avg ? "Daily average" : "Total") + " \xB7 " + (nums.length ? fmt(avg ? sum / nums.length : sum) : "No entries") + " \xB7 " + (metric === "Completion" ? "Weighted habits, work & routines" : metric === "Spending" ? "Money entries only" : nums.length + " days logged") + "</p><div class=bars>" + values.map((v, i) => '<button data-i="' + i + '" aria-label="' + days[i] + " " + fmt(v) + '" style="height:' + Math.max(7, 100 * v / max) + "%;opacity:" + (v == null ? 0.16 : v === 0 ? 0.4 : 1) + '"></button>').join("") + "</div><div class=row><small>" + days[0] + "</small><small>" + date.value + "</small></div><p id=point>Tap a bar for the daily value.</p>";
     $("chart").onclick = (e) => {
       let { i, metric: m } = e.target.dataset;
       if (m) {
@@ -21825,7 +21838,7 @@ ${suffix}`;
   }
   for (let id of ["overview", "upcoming"]) $(id).onclick = (e) => {
     let t = e.target.closest("button")?.dataset.log;
-    if (t === "Agenda") $("title").scrollIntoView({ block: "center" });
+    if (t === "Agenda") showFuture();
     else if (t) go(t);
   };
   $("quick").onclick = () => {
@@ -21935,13 +21948,14 @@ ${suffix}`;
     for (let id of ["alerts", "manage", "prefs", "history"]) $(id).hidden = !settings;
     document.querySelector("footer").hidden = !settings;
     $("tools").parentElement.dataset.label = "Settings";
-    $("heading").textContent = logs ? "Logs \xB7 " + label(tab) : home ? d === day() ? "Today" : "Daily log" : "Insights";
+    $("heading").textContent = logs ? "Track \xB7 " + label(tab) : home ? d === day() ? "Today" : "Daily log" : "Insights";
     $("eyebrow").textContent = (/* @__PURE__ */ new Date(d + "T12:00")).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
     const h = +istNow().slice(11, 13), name = prefs.nickname;
     $("greet").textContent = d === day() ? "Good " + (h < 12 ? "morning" : h < 17 ? "afternoon" : "evening") + (name ? ", " + name : "") + "!" : "Your day at a glance";
     const k = daily(d), n = k.total - k.completed;
     $("brief").textContent = !loaded ? "Getting your agenda\u2026" : !k.total ? "Add a habit or task to get started." : n ? k.completed + " of " + k.total + " tasks done. " + n + " to go." : "You finished all " + k.total + " tasks. Nice work!";
     paintEight(d, k, home, settings);
+    paintNine(d, home, settings);
     for (let b of $("overview").children) {
       const key2 = b.dataset.log;
       if (key2 !== "Agenda") b.insertAdjacentHTML("afterbegin", icon(key2));
@@ -21958,7 +21972,7 @@ ${suffix}`;
     const d = date.value, k = daily(d);
     let answer = "";
     if (choice === "My tasks") {
-      const pending = data.filter((r) => scheduled(r, d) && (["Habits", "Work", "Routines"].includes(r.t) || r.t === "Bills" && dueOn(r, d.slice(0, 7)) <= d) && !r.done.includes(stamp(r, d)));
+      const pending = openTasks(d);
       answer = pending.length ? "Still open for " + d + "\n" + pending.map((r) => "\u2022 " + r.v[0]).join("\n") : "Nothing pending for " + d + ".";
     } else if (choice === "Next alert") {
       const next = data.map((r) => ({ r, time: nextTime(r) })).filter((x) => isFinite(x.time)).sort((a, b) => a.time - b.time)[0];
@@ -22023,7 +22037,7 @@ ${suffix}`;
     touch = null;
   }, { passive: false });
   function openTasks(d) {
-    return data.filter((r) => scheduled(r, d) && (["Habits", "Work", "Routines"].includes(r.t) || r.t === "Bills" && dueOn(r, d.slice(0, 7)) <= d) && !r.done.includes(stamp(r, d))).sort((a, b) => Number(b.t === "Work") - Number(a.t === "Work"));
+    return data.filter((r) => scheduled(r, d) && (["Habits", "Work", "Routines"].includes(r.t) || r.t === "Bills" && dueOn(r, d.slice(0, 7)) <= d) && !r.done.includes(stamp(r, d))).sort((a, b) => priority(a) - priority(b) || Number(b.t === "Work") - Number(a.t === "Work"));
   }
   function briefing(d) {
     const k = daily(d), pending = openTasks(d), h = +istNow().slice(11, 13), eve = d < day() || d === day() && h >= 18;
@@ -22089,7 +22103,7 @@ ${suffix}`;
     let xp = 0, best = 0, now = 0;
     for (const r of data.filter((r2) => ["Habits", "Work", "Routines"].includes(r2.t))) {
       let dates = [...new Set(r.done.filter((x) => x <= d))].sort();
-      xp += 10 * dates.length;
+      xp += dates.reduce((n, x) => n + points(r) + (mission(r, x) ? 25 : 0), 0);
       if (r.t !== "Habits") continue;
       let run2 = 0, prev;
       for (const x of dates) {
@@ -22133,13 +22147,14 @@ ${suffix}`;
     const reserved = Math.max(0, sip - covered), goal = settings8.goal || 0, net = m.inc - m.out - m.pending - reserved - goal;
     const free = prefs.budget ? Math.min(net, prefs.budget - m.out - m.pending - reserved) : net;
     $("money8").innerHTML = "<small>DAILY ALLOWANCE \xB7 " + month2 + "</small><strong>" + (left2 ? money(Math.max(0, Math.floor(free / left2))) + " / day" : "Month closed") + "</strong><p>Logged income " + money(m.inc) + " \xB7 Spent " + money(m.out) + " \xB7 Unpaid bills " + money(m.pending) + " \xB7 SIP reserve " + money(reserved) + " \xB7 Savings goal " + money(goal) + "</p>" + (free < 0 ? "<p class=warn>Shortfall of " + money(-free) + " against logged income or budget. Check your entries.</p>" : "") + "<small>Estimate from logged income only, capped by your budget. " + (left2 ? left2 + " days remaining. " : "") + "Log SIP expenses with \u201CSIP\u201D in the name to release the reserve. Set savings in Settings.</small><h3>Upcoming reminders</h3>" + (pay ? "<b>Salary check in " + Math.round((Date.parse(when(pay)) - Date.parse(istNow().slice(0, 10))) / 864e5) + " days</b>" : "") + (alerts.map((x) => "<article><small>" + when(x) + "</small><div>" + esc(x.r.v[0]) + "</div></article>").join("") || "<p>Add a salary, EMI or SIP reminder in Alarms.</p>");
+    forecast9(m, left2, net);
   }
   function report(d) {
-    const s = score(d), n = +$("period").value;
+    const s = score(d < day() ? d : day()), n = +$("period").value;
     const range = (end, len) => Array.from({ length: len }, (_, i) => shift(end, i + 1 - len));
     const totals = (days2) => {
       let a2 = days2.map(daily), sum = (key2) => a2.reduce((n2, k) => n2 + (k[key2] || 0), 0);
-      return [sum("total") ? Math.round(sum("completed") * 100 / sum("total")) + "%" : "\u2014", hm(sum("Focus")), hm(sum("Distractions")), money(sum("Spending"))];
+      return [sum("total") ? Math.round(sum("Completion") / a2.filter((x) => x.total).length) + "%" : "\u2014", hm(sum("Focus")), hm(sum("Distractions")), money(sum("Spending"))];
     };
     const days = range(d, n), a = totals(days), b = totals(range(shift(d, -n), n));
     const habits = data.filter((r) => r.t === "Habits" && r.d <= d).map((r) => {
@@ -22161,7 +22176,7 @@ ${suffix}`;
       const high = Math.max(...buckets);
       return "<p>" + cat + " \xB7 " + (high ? String(buckets.indexOf(high)).padStart(2, "0") + ":00 IST \xB7 " + high + " min logged" : "Add start times to see patterns") + "</p>";
     }).join("");
-    $("in8").innerHTML = "<div class=row><h2>Nova \xB7 Level " + s.level + "</h2><b>" + s.xp + ' XP</b></div><progress max=200 value="' + s.xp % 200 + '"></progress><p>10 XP per habit, task or routine done \xB7 ' + (200 - s.xp % 200) + " XP to level up</p><div class=chips>" + medals.map((x) => "<span>\u2726 " + x + "</span>").join("") + "</div><p>Longest active habit streak " + s.now + " days \xB7 Record " + s.best + " days</p><h3>Daily completion \xB7 Last 28 days</h3><div class=heat>" + range(d, 28).map((x) => {
+    $("in8").innerHTML = "<div class=row><h2>Nova \xB7 Level " + s.level + "</h2><b>" + s.xp + ' XP</b></div><progress max=200 value="' + s.xp % 200 + '"></progress><p>5\u201350 XP per task \xB7 Mission +25 \xB7 ' + (200 - s.xp % 200) + " XP to level up</p><div class=chips>" + medals.map((x) => "<span>\u2726 " + x + "</span>").join("") + "</div><p>Longest active habit streak " + s.now + " days \xB7 Record " + s.best + " days</p><h3>Daily completion \xB7 Last 28 days</h3><div class=heat>" + range(d, 28).map((x) => {
       let pct = daily(x).Completion;
       return '<button data-jump="' + x + '" aria-label="' + x + " " + (pct == null ? "No plan" : pct + "%") + '" style="--fill:' + (pct == null ? 0 : 0.12 + pct * 8e-3) + '">' + Number(x.slice(-2)) + "</button>";
     }).join("") + '</div><small>Brighter days have more completed tasks. Tap to open.</small><nav><button data-span=7 class="' + (n === 7 ? "hot" : "") + '">7 days</button><button data-span=30 class="' + (n === 30 ? "hot" : "") + '">30 days</button></nav><h3>' + n + " days vs previous " + n + "</h3>" + ["Consistency", "Focus", "Distractions", "Daily expenses"].map((title, i) => "<article><div>" + title + "</div><small>" + b[i] + " \u2192</small><b>" + a[i] + "</b></article>").join("") + (habits.length ? "<p>Top habit \xB7 " + rank(habits[0]) + "</p>" + (habits.at(-1).rate < habits[0].rate ? "<p>Needs attention \xB7 " + rank(habits.at(-1)) + "</p>" : "") : "") + (top ? "<p>Top distraction trigger \xB7 " + esc(top[0]) + " (" + top[1] + " min)</p>" : "") + "<h3>Top start hours</h3>" + peaks + "<h3>Sunday review \xB7 " + sunday + "</h3><p>Week ending Sunday \xB7 " + sun[0] + " completion \xB7 " + sun[1] + " focused \xB7 " + sun[2] + " distracted</p>";
@@ -22302,5 +22317,504 @@ ${suffix}`;
     } catch {
       $("photoStatus").textContent = "Could not save. Try a smaller JPEG or check available space.";
     }
+  };
+  function avatar(canvas) {
+    const ctx2 = canvas.getContext("2d"), W = canvas.width = 480, H = canvas.height = 620, img = ctx2.createImageData(W, H), pix = new Uint32Array(img.data.buffer), depth = new Float32Array(W * H);
+    const { sin, cos, PI } = Math, tau = PI * 2;
+    let yaw = -0.19, zoom = 1, pose = "", style = 0, mesh = [], dirty = true, blink = false;
+    const ink = 1644839, hair = 2236984, skin = 13009241, beard = 2564139, metal = 12902129, white = 15332607;
+    function grid(c, n, m, f) {
+      let ps = [];
+      for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) ps.push(f(i / n, j / m));
+      mesh.push({ c, n, m, ps });
+    }
+    function orb(c, x2, y, z, a, b, h, roll = 0, N = 14) {
+      grid(c, N, Math.ceil(N * 0.65), (u, v) => {
+        let r = sin(v * PI), X = a * cos(tau * u) * r, Y = -b * cos(v * PI);
+        return [x2 + X * cos(roll) - Y * sin(roll), y + Y * cos(roll) + X * sin(roll), z + h * sin(tau * u) * r];
+      });
+    }
+    function lathe(c, rows, N = 24) {
+      grid(c, N, rows.length - 1, (u, v) => {
+        let [y, a, b, x2 = 0, z = 0] = rows[Math.round(v * (rows.length - 1))];
+        return [x2 + a * sin(u * tau), y, z + b * cos(u * tau)];
+      });
+    }
+    function tube(c, points2, r = 1, N = 7) {
+      grid(c, N, points2.length - 1, (u, v) => {
+        const i = Math.round(v * (points2.length - 1)), p = points2[i], a = points2[Math.max(0, i - 1)], b = points2[Math.min(points2.length - 1, i + 1)], q = p[3] ?? r;
+        let dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], l = Math.hypot(dx, dy) || 1e-3, L = Math.hypot(l, dz), s = q * sin(u * tau), k = q * cos(u * tau);
+        return [p[0] + (s * dy - k * dx * dz / L) / l, p[1] - (s * dx + k * dy * dz / L) / l, p[2] + k * l / L];
+      });
+    }
+    function panel(c, ...p) {
+      grid(c, 1, 1, (u, v) => p[u + v * 2] || p[2]);
+    }
+    function build() {
+      mesh = [];
+      const happy = ["win", "praise"].includes(pose), strict = pose === "late", sport = style === 1, formal = [3, 5, 6].includes(style);
+      const suit = [2633802, 1518393, 3555929, 2175054, 5519992, 14537404, 1252144, 4740221][style], accent = style === 6 ? 16105841 : 6677755;
+      lathe(skin, [[96, 11, 10], [132, 11, 10], [147, 16, 12]]);
+      lathe(suit, [[125, 13, 12], [129, 24, 13], [134, 34, 14], [153, 33, 19], [176, 27, 16], [193, 24, 15], [203, 26, 15], [208, 26, 15], [209, 0, 0]]);
+      lathe(ink, [[202, 25, 15], [210, 27, 16], [220, 26, 14], [229, 18, 11]]);
+      for (let s of [-1, 1]) {
+        let x2 = s * 14;
+        lathe(style === 7 ? suit : 2106167, [[209, 13, 14, x2], [221, 13.7, 15, x2], [249, 11, 12, x2 * 1.2], [261, 10, 11, x2 * 1.26], [265, 11, 11, x2 * 1.26], [284, 10, 10, x2 * 1.38], [307, 8, 8, x2 * 1.53], [311, 8, 8, x2 * 1.53]]);
+        tube(4277336, [[x2, 227, 15], [x2 * 1.28, 261, 11], [x2 * 1.5, 305, 8]], 0.5);
+        orb(ink, x2 * 1.56, 312, 3, 9, 10, 13);
+        orb(formal ? 3156023 : white, x2 * 1.65, 317, 7, 10, 6.7, 17);
+        lathe(formal ? ink : 10268350, [[318, 10, 17, x2 * 1.65, 7], [322, 10, 17, x2 * 1.65, 7], [323, 0, 0, x2 * 1.65, 7]]);
+        for (let j = 0; j < 3; j++) tube(formal ? ink : 8950700, [[x2 * 1.63 - 5, 310 + j, 8 + j * 3], [x2 * 1.63 + 5, 310 + j, 8 + j * 3]], 0.75);
+        const up = happy && s === 1, fold = strict, arm = sport ? skin : suit;
+        let el = [s * 40, 171, 3], hand = up ? [53, 140, 24] : fold ? [-s * 17, 160 + s * 5, 25] : [s * 38, 207, 9];
+        orb(arm, s * 32, 144, 0, 10, 12, 11);
+        tube(arm, [[s * 30, 134, 0, 6], [s * 34, 144, 0, 10], [...el, 8]]);
+        orb(arm, ...el, 8, 8, 8);
+        tube(arm, [[...el, 8], [...hand, 6.5]]);
+        orb(s === -1 ? metal : arm, ...hand, 7, 5, 7);
+        if (s < 0) orb(ink, hand[0], hand[1], hand[2] + 6, 4, 4, 2);
+        let [a, b, z] = hand;
+        b += up ? -9 : fold ? 0 : 9;
+        orb(skin, a, b, z, 6.4, 8, 6);
+        orb(skin, a - s * 5, b - (up ? 6 : 2), z + 3, 2.8, up ? 8 : 4, 3, 0.28 * s);
+        if (formal) {
+          panel(white, [0, 132, 15], [s * 12, 126, 11], [0, 174, 19], [s * 10, 150, 19]);
+          panel(suit, [s * 12, 125, 11], [s * 22, 134, 12], [0, 184, 19], [s * 19, 147, 17]);
+          tube(7174036, [[s * 12, 126, 13], [s * 18, 146, 18], [0, 184, 20]], 0.65);
+        } else {
+          tube(ink, [[0, 136, 16], [s * 8, 133, 14], [s * 12, 126, 11]], 2);
+          if (style === 4 || style === 2) tube(accent, [[s * 18, 133, 12], [s * 25, 149, 14], [s * 18, 196, 12]], 1);
+        }
+      }
+      if (formal) panel(5847376, [-4, 133, 17], [4, 133, 17], [0, 168, 20], [3, 149, 21]);
+      else for (let j = 0; j < 2; j++) tube(accent, [[12 + j * 4, 153, 18], [15 + j * 4, 147, 18]], 1.2);
+      if (style === 0) for (let y = 146; y < 202; y += 12) orb(metal, 0, y, y > 176 ? 16 : 19, 1, 1, 1);
+      lathe(skin, [[17, 0, 0], [22, 25, 24], [36, 38, 36], [55, 41, 39], [74, 40, 39], [86, 36, 36], [95, 29, 33], [106, 18, 27], [111, 0, 18]], 40);
+      orb(hair, 0, 57, -17, 46, 51, 36, 0, 26);
+      lathe(beard, [[86, 36, 35], [93, 34, 37], [104, 27, 35], [111, 16, 20, 0, 9], [115, 0, 1, 0, 18]], 36);
+      orb(skin, 0, 89, 33, 18, 9, 5);
+      for (let s of [-1, 1]) {
+        orb(skin, s * 40, 75, -1, 6, 10, 5);
+        orb(9851972, s * 42, 75, 2, 3, 6, 3);
+        tube(beard, [[s * 37, 64, 12, 3], [s * 36, 81, 15, 4], [s * 28, 95, 23, 7], [s * 15, 105, 25, 7]]);
+        orb(ink, s * 40, 54, 1, 6, 17, 14, 0.14 * s);
+        let y = 70;
+        if (!blink && !happy) {
+          orb(white, s * 17, y, 35, 10.7, 6.5, 3, -0.12 * s);
+          orb(ink, s * 16, y, 38, 5.7, 6.8, 2);
+          orb(9852468, s * 16, y + 2, 39, 4, 4, 1.5);
+          orb(ink, s * 16, y - 1, 40, 3.7, 5, 1);
+          orb(white, s * 16 - 2, y - 3, 41, 1.65, 1.6, 1);
+          orb(white, s * 16 + 2, y + 3, 41, 1, 1, 1);
+        }
+        tube(ink, [[s * 6, y + 1, 39, 0.6], [s * 13, y - (blink ? 0 : 5), 40, 1.6], [s * 22, y - (blink ? 0 : 6), 39, 1.7], [s * 30, y - (blink ? 0 : 3), 34, 0.35]]);
+        tube(ink, [[s * 6, strict ? 60 : 56, 39, 1.6], [s * 17, strict ? 55 : 53, 37, 2.8], [s * 25, 53, 33, 2], [s * 32, 56, 26, 0.2]]);
+        const rim = [[4, 63], [7, 60], [30, 60], [34, 63], [32, 77], [29, 80], [10, 80], [6, 77], [4, 63], [7, 60]];
+        tube(metal, rim.map(([x2, y2]) => [s * x2, y2, 44 - x2 * 0.1]), 1.15);
+        tube(metal, [[s * 33, 65, 40], [s * 42, 64, 13], [s * 42, 69, -4]], 1.2);
+        tube(beard, [[0, 87, 40, 1], [s * 8, 88, 39, 2.6], [s * 16, 93, 34, 0.7]]);
+        tube(hair, [[s * 32, 27, 13, 11], [s * 41, 40, 10, 9], [s * 43, 54, 6, 6], [s * 38, 71, 12, 0.1]]);
+        for (let j = 0; j < 5; j++) tube(j % 2 ? hair : 2697536, [[s * (40 - j * 3), 41, -j * 8, 8], [s * (39 - j * 3), 68, -j * 8, 10], [s * (43 - j * 5), 88, -8 - j * 8, 7], [s * (47 - j * 6), 99, -18 - j * 8, 0.1]]);
+      }
+      tube(metal, [[-5, 66, 43], [0, 65, 44], [5, 66, 43]], 1);
+      orb(skin, 0, 79, 39, 4, 5, 5);
+      orb(15180922, -1, 77, 43, 1.8, 2, 1);
+      tube(6895159, [[-10, 94 - (happy ? 4 : 0), 37], [0, strict ? 92 : 96, 38], [10, 94 - (happy ? 4 : 0), 37]], 1.5);
+      if (happy) orb(white, 0, 94, 39, 6, 1.65, 1);
+      orb(hair, 0, 34, -5, 46, 30, 46, 0, 26);
+      for (let j = 0; j < 10; j++) {
+        const x2 = -30 + j * 6.7, z = 33 - Math.abs(j - 4) * 2.4;
+        tube([2565950, 2698308, 2171704][j % 3], [[x2 * 0.85, 41 + Math.abs(j - 4) * 1.5, z, 2], [x2 - 6, 31, z + 3, 8], [x2 - 5, 16 + Math.pow(j - 4, 2) * 0.67, z - 4, 10], [x2 + 7, 13 + Math.pow(j - 4, 2) * 0.75, 5, 10], [x2 + 10, 21 + Math.pow(j - 4, 2) * 0.62, -16, 9], [x2 + 12, 40, -37, 0.1]], 1, 12);
+      }
+      for (let j = 0; j < 3; j++) tube(2500669, [[-30 + j * 7, 24, 29, 7], [-34 + j * 7, 37, 36, 6], [-29 + j * 8, 47, 39, 3], [-21 + j * 9, 51 - j * 3, 39, 0.1]]);
+    }
+    function draw() {
+      if (dirty) {
+        build();
+        dirty = false;
+      }
+      depth.fill(-1e7);
+      pix.fill(0);
+      const C = cos(yaw), S = sin(yaw), k = 1.81 * zoom;
+      function tri(a, b, c, color) {
+        let dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], ex = c[0] - a[0], ey = c[1] - a[1], ez = c[2] - a[2], D = dx * ey - ex * dy;
+        if (Math.abs(D) < 1e-3) return;
+        let X = dy * ez - dz * ey, Y = dz * ex - dx * ez, L = Math.sqrt(X * X + Y * Y + D * D), light = (-0.43 * X - 0.66 * Y + 0.62 * D) * Math.sign(D) / L, rim = Math.pow(1 - Math.abs(D) / L, 3);
+        let v = 0.77 + 0.26 * Math.max(0, light) + (light > 0.55 ? 0.09 : 0), glow = light > 0.95 ? 14 : 0;
+        let rgba = 4278190080 | Math.min(255, (color >> 16) * v + glow + rim * 24) | Math.min(255, (color >> 8 & 255) * v + glow + rim * 49) << 8 | Math.min(255, (color & 255) * v + glow + rim * 85) << 16;
+        let x0 = Math.max(0, Math.ceil(Math.min(a[0], b[0], c[0]))), x1 = Math.min(W - 1, Math.max(a[0], b[0], c[0])), y1 = Math.min(H - 1, Math.max(a[1], b[1], c[1]));
+        for (let y = Math.max(0, Math.ceil(Math.min(a[1], b[1], c[1]))); y <= y1; y++) {
+          let u = ((x0 - a[0]) * ey - (y - a[1]) * ex) / D, w = ((y - a[1]) * dx - (x0 - a[0]) * dy) / D;
+          for (let x2 = x0, i = y * W + x2; x2 <= x1; x2++, i++, u += ey / D, w -= dy / D) {
+            if (u < -1e-5 || w < -1e-5 || u + w > 1.00001) continue;
+            let z = a[2] + u * dz + w * ez;
+            if (z > depth[i]) {
+              pix[i] = rgba;
+              depth[i] = z;
+            }
+          }
+        }
+      }
+      for (let { ps, c, n, m } of mesh) {
+        let p = ps.map(([x2, y, z]) => [240 + k * (x2 * C + z * S), 14 + k * y, k * (z * C - x2 * S)]);
+        for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
+          let a = j * (n + 1) + i, b = a + n + 1;
+          tri(p[a], p[a + 1], p[b], c);
+          tri(p[b], p[a + 1], p[b + 1], c);
+        }
+      }
+      ctx2.putImageData(img, 0, 0);
+    }
+    let x, frame;
+    function turn(r) {
+      yaw += r;
+      if (!frame) frame = requestAnimationFrame(() => {
+        draw();
+        frame = 0;
+      });
+    }
+    canvas.onpointerdown = (e) => {
+      canvas.setPointerCapture(e.pointerId);
+      x = e.clientX;
+    };
+    canvas.onpointermove = (e) => {
+      if (x != null) {
+        turn((e.clientX - x) * 0.025);
+        x = e.clientX;
+      }
+    };
+    canvas.onlostpointercapture = () => x = null;
+    canvas.onkeydown = (e) => {
+      if (["ArrowLeft", "ArrowRight"].includes(e.key)) turn(e.key === "ArrowLeft" ? -0.3 : 0.3);
+    };
+    setInterval(() => {
+      if (!canvas.offsetWidth || document.hidden || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+      blink = true;
+      dirty = true;
+      draw();
+      setTimeout(() => {
+        blink = false;
+        dirty = true;
+        draw();
+      }, 160);
+    }, 4400);
+    return { turn, zoom() {
+      zoom = zoom === 1 ? 1.9 : 1;
+      draw();
+    }, set(p, s) {
+      pose = p;
+      style = s;
+      dirty = true;
+      draw();
+    } };
+  }
+  var isPlan = (r) => ["Work", "Routines", "Habits"].includes(r.t);
+  function priority(r) {
+    return [1, 2, 3, 4].includes(r?.plan?.p) ? r.plan.p : 3;
+  }
+  function points(r) {
+    return [0, 50, 30, 15, 5][priority(r)];
+  }
+  function mission(r, d) {
+    return Array.isArray(r.plan?.missions) && r.plan.missions.includes(d);
+  }
+  function weighted(rows, d) {
+    let all = 0, done = 0;
+    for (let r of rows) {
+      all += points(r);
+      if (r.done.includes(d)) done += points(r);
+    }
+    return all ? Math.round(100 * done / all) : null;
+  }
+  function tag9(r) {
+    return isPlan(r) ? '<span class="prio p' + priority(r) + '">' + (mission(r, date.value) ? "\u2605 " : "") + "P" + priority(r) + "</span> " : "";
+  }
+  function planning(r) {
+    let el = $("planning");
+    el.innerHTML = "";
+    if (!isPlan({ t: tab })) return;
+    const m = r?.plan || {}, work = tab === "Work";
+    el.innerHTML = "<label>Priority<select id=priority>" + ["Critical \xB7 50", "High \xB7 30", "Normal \xB7 15", "Low \xB7 5"].map((x, i) => '<option value="' + (i + 1) + '" ' + (priority(r) === i + 1 ? "selected" : "") + ">P" + (i + 1) + " \xB7 " + x + " XP</option>").join("") + "</select></label><details><summary>Schedule, subtasks & notes</summary>" + (work ? '<label>Task date<input type=date id=taskDate required value="' + esc(r?.d || date.value) + '"></label><label>Deadline \xB7 IST<input type=datetime-local id=due value="' + esc(m.due) + '"></label>' : "<small>These details apply to all repeats.</small>") + '<div class=pair><label>Start \xB7 IST<input type=time id=planStart value="' + esc(m.start) + '"></label><label>Minutes<input type=number id=estimate min=1 max=1440 value="' + esc(m.minutes) + '"></label></div><label>Energy<select id=energy><option>Normal</option><option>High</option><option>Low</option></select></label><label>Steps \xB7 one per line<textarea id=steps maxlength=800>' + esc(m.steps) + "</textarea></label><label>Notes & links<textarea id=notes9 maxlength=1200>" + esc(m.notes) + "</textarea></label></details>";
+    $("energy").value = m.energy || "Normal";
+    el.querySelectorAll("input").forEach((x) => x.oninvalid = () => el.querySelector("details").open = true);
+  }
+  function savePlan(item) {
+    if (!isPlan(item)) return true;
+    let plan = { ...item.plan, p: +$("priority").value, start: $("planStart").value, minutes: +$("estimate").value || null, energy: $("energy").value, notes: $("notes9").value, steps: $("steps").value };
+    if (item.t === "Work") {
+      let d = $("taskDate").value;
+      if ($("due").value && $("due").value < d + "T" + (plan.start || "00:00")) {
+        alert("Deadline must follow the scheduled start.");
+        return false;
+      }
+      if (d !== item.d) {
+        if (item.done.length) {
+          alert("Uncheck completed work before moving it.");
+          return false;
+        }
+        if (plan.checks?.[item.d]) plan.checks = { ...plan.checks, [d]: plan.checks[item.d] };
+        if (editing && $("enableR")?.checked && $("rDate").value === item.d && $("rMode").value === "Once" && confirm("Also move the reminder to " + d + "?")) {
+          if (d + "T" + $("rTime").value <= istNow().slice(0, 16)) {
+            alert("Choose a future reminder time.");
+            return false;
+          }
+          $("rDate").value = d;
+        }
+        plan.missions = [];
+        if (editing) item.origin = item.origin || item.d;
+        item.d = d;
+      }
+      plan.due = $("due").value;
+    }
+    if (plan.steps !== item.plan?.steps) plan.checks = {};
+    item.plan = plan;
+    return true;
+  }
+  var model;
+  var lastWin = null;
+  var reality = false;
+  var customLine = "";
+  var chosen = localStorage.getItem("wardrobe9") || "auto";
+  var wardrobe = ["Midnight shirt", "Gym", "Circuit", "Office suit", "Violet", "Ivory suit", "Eclipse", "Nightwear"];
+  var locks = [1, 1, 5, 1, 10, 20, 50, 1];
+  var tone = $("tone");
+  var future = $("future");
+  tone.value = localStorage.getItem("tone9") || "Mentor";
+  function dayPlan(d) {
+    return data.filter((r) => isPlan(r) && scheduled(r, d)).sort((a, b) => Number(a.done.includes(d)) - Number(b.done.includes(d)) || Number(mission(b, d)) - Number(mission(a, d)) || priority(a) - priority(b) || time9(a, d).localeCompare(time9(b, d)));
+  }
+  function time9(r, d) {
+    return r.plan?.start || (occurs(alarm(r), d) ? alarm(r).time : "") || "99:99";
+  }
+  function paintNine(d, home, settings) {
+    $("entry9").hidden = !home;
+    const list = dayPlan(d), first = list.find((r) => !r.done.includes(d));
+    $("entry9").innerHTML = "<b>\u2726 &nbsp; Future Me</b><span>" + (first ? tag9(first) + esc(first.v[0]) : list.length ? "Day complete" : "Plan your day") + "</span><b>360\xB0 &nbsp;\u203A</b>";
+    $("recap9").hidden = page !== "insights";
+    if (page === "insights") {
+      replay(d);
+      $("recap9").insertAdjacentHTML("beforeend", moreInsights(d));
+    }
+    if (future.open) paintFuture();
+  }
+  function showFuture() {
+    if (!loaded) return;
+    model ??= avatar($("figure"));
+    reality = false;
+    customLine = "";
+    future.showModal();
+    future.scrollTop = 0;
+    paintFuture();
+  }
+  function recap(d) {
+    let a = Array.from({ length: 7 }, (_, i) => daily(shift(d, -i))), sum = (k) => a.reduce((n, r) => n + (r[k] || 0), 0);
+    return { sum, a };
+  }
+  function replay(d) {
+    const { sum, a } = recap(d), avg = (k) => sum(k) / (a.filter((r) => r[k] != null).length || 1), days = data.filter((r) => r.d <= d && r.d >= shift(d, -6));
+    const gym = new Set(days.filter((r) => r.t === "Gym").map((r) => r.d)).size;
+    const per = Math.round(avg("Completion")), count = a.filter((x) => x.total).length;
+    $("recap9").innerHTML = "<small>7 DAYS THROUGH " + esc(d) + "</small><h2>Weekly replay</h2><div class=tiles9>" + [["Weighted progress", count ? per + "%" : "\u2014"], ["Workouts", gym + " days"], ["Focus", hm(sum("Focus"))], ["Distractions", hm(sum("Distractions"))], ["Sleep average", sum("Sleep") ? hm(Math.round(avg("Sleep"))) : "\u2014"], ["Expenses", money(sum("Spending"))]].map(([k, v]) => "<div><small>" + k + "</small><b>" + v + "</b></div>").join("") + "</div><details><summary>Reality check & projection</summary><p>" + esc(checkLine(d)) + "</p><p>If this week repeats 52 times, that\u2019s " + hm(sum("Focus") * 52) + " focused and " + hm(sum("Distractions") * 52) + " distracted. Based only on logged minutes.</p><p>" + (!count ? "Set one priority tomorrow." : per < 70 ? "Keep tomorrow\u2019s top three small." : "Protect your highest priority first.") + " " + (sum("Distractions") ? "Start a short focus block before opening social apps." : "Log distractions to find patterns.") + " " + (gym < 2 ? "Choose a time for your next workout." : "Review your last workout before training.") + "</p></details>";
+  }
+  function checkLine(d) {
+    const { sum } = recap(d);
+    return "Last 7 days \xB7 " + hm(sum("Focus")) + " focus, " + hm(sum("Distractions")) + " distractions. " + sum("completed") + " of " + sum("total") + " plans done. " + (sum("Distractions") > sum("Focus") ? "Take back two minutes now." : "Pick one thing worth finishing.");
+  }
+  function paintFuture() {
+    const d = date.value, k = daily(d), all = dayPlan(d), todo = all.filter((r2) => !r2.done.includes(d)), r = todo[0], s = score(d < day() ? d : day()), clock = istNow(), h = +clock.slice(11, 13);
+    const paused = localStorage.getItem("rest9") === d, win = all.length && !todo.length, cheer = lastWin?.d === d && Date.now() - lastWin.time < 6500;
+    const missed = todo.find((x) => x.plan?.due && x.plan.due < clock.slice(0, 16)), late = !paused && r && (missed || d < day() || d === day() && (h >= 20 && time9(r, d) <= clock.slice(11, 16) || h >= 21 && time9(r, d) === "99:99" || priority(r) === 1 && k.completed > 0 && time9(r, d) <= clock.slice(11, 16)));
+    const p = paused ? "rest" : win ? "win" : cheer ? "praise" : late ? "late" : "ready";
+    const name = (missed || r)?.v[0], greeting = h < 12 ? "Morning" : h < 18 ? "Afternoon" : "Evening";
+    const roasts = ["Bhai, calendar decorate kar raha hai ya kaam bhi karega?", "Another delay? Tomorrow is getting tired of doing your job.", "Planning ka gold medal mil gaya. Ab kaam shuru karein?", "Your excuses are more consistent than your routine today."];
+    const roast = roasts[(Number(d.slice(-2)) + k.completed) % roasts.length];
+    let line = paused ? "Take the day at your pace. Rest counts too." : win ? "Respect, Radhey. You kept every promise on this list. Enjoy your break." : cheer ? "You finished \u201C" + lastWin.title + "\u201D. That\u2019s how you build momentum." : !r ? "Choose one task worth finishing." : late ? { Savage: roast + " \u201C" + name + "\u201D abhi bhi pending hai. Do minute, abhi.", Strict: "Enough delays. Start \u201C" + name + "\u201D now or set a realistic time.", Mentor: "\u201C" + name + "\u201D is still open. Start small or move it deliberately.", Friendly: "You can still make progress. How about two minutes on \u201C" + name + "\u201D?" }[tone.value] : greeting + ", Radhey. " + (mission(r, d) ? "Your mission" : "Next up") + " \xB7 " + name + ". " + (r.plan?.minutes ? r.plan.minutes + " minutes." : "Start with two minutes.");
+    $("line9").textContent = customLine || (reality ? checkLine(d) : line);
+    $("line9").hidden = tone.value === "Silent";
+    $("speak9").hidden = tone.value === "Silent";
+    $("fDate").textContent = "DAILY PROGRESS  /  " + d;
+    $("rating").innerHTML = "<b>" + (k.Completion == null ? "\u2014" : k.Completion + "%") + "</b><small>" + k.completed + " / " + k.total + " done</small>";
+    $("rank9").textContent = "Lv " + s.level + " \xB7 " + ["Beginner", "Consistent", "Disciplined", "Achiever", "Professional", "Elite", "Legend"][[5, 10, 20, 30, 50, 100].filter((x) => s.level >= x).length];
+    $("bar9").value = s.xp % 200;
+    $("xp9").textContent = s.xp + " XP";
+    $("stats9").textContent = all.filter((x) => priority(x) === 1 && !x.done.includes(d)).length + " critical left \xB7 " + hm(k.Focus || 0) + " focus \xB7 " + money(k.Spending) + " spent";
+    $("rest9").textContent = paused ? "End rest day" : "Rest day";
+    $("start9").disabled = !r || d !== day();
+    $("start9").textContent = r ? "Start next \xB7 2 min" : "All clear";
+    $("outfit").innerHTML = "<option value=auto>Auto outfit</option>" + wardrobe.map((x, i) => '<option value="' + i + '" ' + (s.level < locks[i] ? "disabled" : "") + ">" + x + (s.level < locks[i] ? " \xB7 Lv " + locks[i] : "") + "</option>").join("");
+    $("outfit").value = locks[+chosen] <= s.level ? chosen : "auto";
+    const style = $("outfit").value === "auto" ? h >= 22 || h < 6 ? 7 : /gym|workout|training/i.test(r?.v[0] || "") ? 1 : h >= 9 && h < 20 ? 3 : 0 : +chosen;
+    model.set(p, style);
+    $("figure").dataset.pose = p;
+    if ((cheer || win) && !matchMedia("(prefers-reduced-motion: reduce)").matches) $("figure").animate([{ translate: "0 0" }, { translate: "0 -8px" }, { translate: "0 0" }], { duration: 420 });
+    $("tomorrow9").hidden = !todo.some((x) => x.t === "Work") || d !== day();
+    $("tomorrow9").textContent = "Plan tomorrow";
+    $("queue9").innerHTML = all.map((x) => {
+      let i = data.indexOf(x), done = x.done.includes(d), m = x.plan || {}, time = time9(x, d), info = [time === "99:99" ? "" : time + " IST", m.minutes ? m.minutes + " min" : "", m.due ? "Due " + m.due.replace("T", " ") : ""].filter(Boolean).join(" \xB7 ");
+      return '<article><button data-toggle9="' + i + '" aria-label="Toggle ' + esc(x.v[0]) + '" class="' + (done ? "hot" : "") + '">' + (done ? "\u2713" : "\u25CB") + "</button><div>" + tag9(x) + esc(x.v[0]) + "<small>" + esc(info) + '</small></div><button data-pin="' + i + '" aria-label="Mission of the day" aria-pressed="' + mission(x, d) + '">' + (mission(x, d) ? "\u2605" : "\u2606") + '</button><button data-change="' + i + '">Edit</button></article>' + (m.steps ? String(m.steps).split("\n").map((a, j) => a ? '<label class=step9><input type=checkbox data-part="' + i + '" data-num="' + j + '" ' + (m.checks?.[d]?.includes?.(j) ? "checked" : "") + "> " + esc(a) + "</label>" : "").join("") : "");
+    }).join("") || "<p>Add work, habits or routines to see your progress.</p>";
+    $("queue9").insertAdjacentHTML("afterbegin", timeline9(d, all));
+    $("queue9").insertAdjacentHTML("beforeend", "<small>\u2606 Select one mission for +25 XP. Priority order first, then start time.</small>");
+  }
+  $("queue9").onclick = async (e) => {
+    if (busy) {
+      e.preventDefault();
+      return;
+    }
+    const { toggle9, pin, change, part, num } = e.target.dataset, d = date.value;
+    if (change != null) {
+      future.close();
+      openForm(+change);
+      return;
+    }
+    if (toggle9 != null) {
+      let r = structuredClone(data[toggle9]), done = !r.done.includes(d);
+      r.done = done ? r.done.concat(d) : r.done.filter((x) => x !== d);
+      lastWin = null;
+      customLine = "";
+      reality = false;
+      await write(r);
+      if (active && done && data.some((x) => x.id === r.id && x.done.includes(d))) {
+        lastWin = { d, title: r.v[0], time: Date.now() };
+        paintFuture();
+        future.scrollTop = 0;
+        pulse();
+      } else if (!done && active) paintFuture();
+    } else if (pin != null || part != null) {
+      let r = structuredClone(data[pin ?? part]);
+      r.plan ??= {};
+      if (pin != null) {
+        if (!mission(r, d) && dayPlan(d).some((x) => mission(x, d))) return alert("Unstar the current mission first.");
+        r.plan.missions = mission(r, d) ? r.plan.missions.filter((x) => x !== d) : [...r.plan.missions || [], d];
+      } else {
+        r.plan.checks ??= {};
+        let checks = new Set(r.plan.checks[d]);
+        if (e.target.checked) checks.add(+num);
+        else checks.delete(+num);
+        r.plan.checks[d] = [...checks];
+      }
+      await write(r);
+    }
+    if (active && $("msg").textContent) {
+      paintFuture();
+      alert($("msg").textContent);
+    }
+  };
+  $("fClose").onclick = () => future.close();
+  $("entry9").onclick = showFuture;
+  $("turnL").onclick = () => model.turn(-Math.PI / 4);
+  $("turnR").onclick = () => model.turn(Math.PI / 4);
+  $("zoom9").onclick = () => model.zoom();
+  $("outfit").onchange = (e) => {
+    chosen = e.target.value;
+    localStorage.setItem("wardrobe9", chosen);
+    paintFuture();
+  };
+  tone.onchange = () => {
+    localStorage.setItem("tone9", tone.value);
+    customLine = "";
+    reality = false;
+    paintFuture();
+  };
+  $("check9").onclick = () => {
+    if (tone.value === "Silent") return alert(checkLine(date.value));
+    customLine = "";
+    reality = !reality;
+    paintFuture();
+  };
+  $("rest9").onclick = () => {
+    localStorage.setItem("rest9", localStorage.getItem("rest9") === date.value ? "" : date.value);
+    customLine = "";
+    reality = false;
+    paintFuture();
+  };
+  $("speak9").onclick = () => {
+    const api = window.speechSynthesis, v = api?.getVoices().find((v2) => v2.localService && /^en/i.test(v2.lang));
+    if (!v) return alert("No local English voice available on this device.");
+    api.cancel();
+    let u = new SpeechSynthesisUtterance($("line9").textContent);
+    u.voice = v;
+    api.speak(u);
+  };
+  future.onclose = () => window.speechSynthesis?.cancel();
+  $("add9").onclick = () => {
+    future.close();
+    go("Work");
+    openForm(-1);
+  };
+  $("start9").onclick = () => {
+    let r = dayPlan(date.value).find((x) => !x.done.includes(date.value));
+    if (!r || until || left !== lengthSec()) return alert("Finish or reset the current timer first.");
+    future.close();
+    quickFocus = true;
+    left = 120;
+    go("Focus");
+    $("timerTitle").textContent = "2 min \xB7 " + r.v[0];
+    $("start").click();
+    $("timer").scrollIntoView({ block: "center" });
+  };
+  function timeline9(d, rows) {
+    const instant = istNow(), current = instant.slice(0, 10) === d, now = instant.slice(11, 16);
+    let events = rows.map((r) => ({ at: time9(r, d), r })).sort((a, b) => a.at.localeCompare(b.at));
+    if (current) events.push({ at: now });
+    const done = rows.filter((r) => r.done.includes(d)).length;
+    return "<details class=timeline><summary>" + (current && now >= "20:00" ? "Night review" : "Timeline") + " \xB7 " + done + " / " + rows.length + " done</summary>" + events.sort((a, b) => a.at.localeCompare(b.at)).map(({ at, r }) => r ? '<button data-change="' + data.indexOf(r) + '"><small>' + (at === "99:99" ? "Anytime" : at) + "</small><span>" + (r.done.includes(d) ? "\u2713 " : "") + esc(r.v[0]) + "</span></button>" : "<b>\u25CF Now \xB7 " + now + " IST</b>").join("") + "<p>Tap a task to adjust the plan. Change its reminder separately if needed.</p></details>";
+  }
+  function moreInsights(d) {
+    const days = data.filter((r) => r.d <= d && r.d >= shift(d, -6)), { a, sum } = recap(d);
+    const area = (name, pattern) => {
+      let count = 0, done = 0;
+      for (let i = 0; i < 7; i++) for (let r of dayPlan(shift(d, -i))) if (pattern(r)) {
+        count++;
+        if (r.done.includes(shift(d, -i))) done++;
+      }
+      return [name, count ? Math.round(done / count * 100) + "%" : "\u2014", done + " of " + count + " plans"];
+    };
+    const sleep3 = a.filter((x) => x.Sleep != null), m = summary(d);
+    const panels = [area("Fitness", (r) => /training|gym|workout/i.test(r.v[0])), area("Work", (r) => r.t === "Work"), area("Growth", (r) => /read|skill|learn|study/i.test(r.v[0])), area("Habits", (r) => r.t === "Habits"), ["Sleep", sleep3.length ? Math.round(sleep3.filter((x) => x.Sleep >= 450).length / sleep3.length * 100) + "%" : "\u2014", "7\xBDh target \xB7 " + sleep3.length + " nights"], ["Budget", prefs.budget ? Math.round(m.out / prefs.budget * 100) + "%" : "\u2014", "Monthly limit used"]];
+    const memories = data.filter((r) => r.t === "Notes" && !r.definition && /^#win\b/i.test(r.v[0]) && r.d <= d).sort((a2, b) => b.d.localeCompare(a2.d));
+    return "<details><summary>Life balance</summary><div class=tiles9>" + panels.map(([k, v, s]) => "<div><small>" + k + "</small><b>" + v + "</b><small>" + s + "</small></div>").join("") + "</div><p>7 days of scheduled tasks and logged sleep. Fitness and growth match task titles. A dash means no target or data.</p></details><details><summary>Memory wall \xB7 " + memories.length + "</summary><p>Save a note starting with #win to remember an achievement.</p><button id=winNote>\uFF0B Add a win</button>" + memories.map((r) => "<article><small>" + esc(r.d) + "</small><div>" + esc(r.v[0].slice(4)) + "</div></article>").join("") + "</details>";
+  }
+  $("recap9").onclick = (e) => {
+    if (e.target.id === "winNote") {
+      go("Notes");
+      openForm(-1);
+      $("fields").querySelector("input").value = "#win ";
+    }
+  };
+  function forecast9(m, left2, net) {
+    if (!left2 || date.value.slice(0, 7) !== day().slice(0, 7)) return;
+    let variable = data.filter((r) => r.t === "Money" && r.v[2] === "Expense" && !/\bSIP\b/i.test(r.v[0]) && r.d.startsWith(day().slice(0, 7)) && r.d <= day()).reduce((n, r) => n + Number(r.v[1]), 0);
+    let projected = Math.round(net - variable / Number(day().slice(-2)) * (left2 - 1));
+    $("money8").insertAdjacentHTML("afterbegin", "<details><summary>Month-end estimate & purchase check</summary><h3>" + money(projected) + " after reserves</h3><p>Assumes spending continues at this month\u2019s daily rate, excluding bills and SIP from that rate. Only income you logged counts. Missing entries change the estimate.</p><label>Purchase amount (\u20B9)<input id=price9 type=number min=0 step=.01></label><p id=result9></p></details>");
+    $("price9").oninput = (e) => {
+      let n = +e.target.value;
+      $("result9").textContent = n > 0 ? money(projected - n) + " projected after purchase" + (m.inc ? " \xB7 " + (100 * n / m.inc).toFixed(1) + "% of logged income" : "") : "";
+    };
+  }
+  $("tomorrow9").onclick = () => {
+    const r = dayPlan(date.value).find((x) => x.t === "Work" && !x.done.length);
+    if (!r) return;
+    future.close();
+    openForm(data.indexOf(r));
+    $("planning").querySelector("details").open = true;
+    $("taskDate").value = shift(day(), 1);
+    $("taskDate").focus();
+  };
+  var moving = false;
+  $("spin9").onclick = () => {
+    if (moving) return;
+    moving = true;
+    let n = 0;
+    function step() {
+      if (!future.open || n === 48) {
+        moving = false;
+        return;
+      }
+      model.turn(Math.PI / 24);
+      n++;
+      requestAnimationFrame(step);
+    }
+    step();
   };
 })();
