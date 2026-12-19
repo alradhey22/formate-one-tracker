@@ -21366,35 +21366,58 @@ ${suffix}`;
   }
   document.addEventListener("pointerdown", unlock);
   document.addEventListener("keydown", unlock);
-  function hush() {
-    clearTimeout(stopTimer);
-    if (chime) {
-      chime.disconnect();
-      chime = null;
-    }
-    $("ring").hidden = true;
+  const volume11=$("volume11"), duration11=$("duration11");
+  volume11.value=localStorage.getItem("f1-volume")??"80";
+  if(["6","12","24","48"].includes(localStorage.getItem("f1-duration")))duration11.value=localStorage.getItem("f1-duration");
+  function adjust11(){
+    $("level11").textContent=volume11.value+"%";
+    if(chime)chime.gain.setTargetAtTime(+volume11.value/100,ctx.currentTime,.02);
   }
-  function sound() {
+  adjust11();
+  volume11.oninput=()=>{adjust11();localStorage.setItem("f1-volume",volume11.value)};
+  duration11.onchange=()=>localStorage.setItem("f1-duration",duration11.value);
+  let notes11=[],buzz11;
+  function stop11(){
+    clearTimeout(stopTimer);clearInterval(buzz11);
+    if(buzz11)navigator.vibrate?.(0);
+    buzz11=null;
+    for(const note of notes11){note.stop();note.disconnect()}
+    notes11=[];
+    if(chime){chime.disconnect();chime=null}
+  }
+  function hush(){
+    stop11();
+    $("ring").hidden=true;
+  }
+  function sound(){
     unlock();
-    if (!ctx) return;
-    chime = ctx.createGain();
-    chime.connect(ctx.destination);
-    for (let k = 0; k < 6; k++) for (const [dt, f] of [[0, 659], [0.25, 880], [0.5, 1109], [0.85, 988]]) {
-      let o = ctx.createOscillator(), g = ctx.createGain(), s = ctx.currentTime + k * 2 + dt;
-      o.frequency.value = f;
-      o.connect(g).connect(chime);
-      g.gain.setValueAtTime(0, s);
-      g.gain.linearRampToValueAtTime(0.16, s + 0.025);
-      g.gain.exponentialRampToValueAtTime(1e-4, s + 0.65);
-      o.start(s);
-      o.stop(s + 0.66);
+    const seconds=+duration11.value;
+    stopTimer=setTimeout(stop11,seconds*1000);
+    if(settings8.buzz && navigator.vibrate){
+      const pulse=()=>navigator.vibrate([340,140,340,140,540]);
+      pulse();buzz11=setInterval(pulse,3000);
     }
-    stopTimer = setTimeout(() => {
-      chime?.disconnect();
-      chime = null;
-    }, 12e3);
+    if(!ctx)return;
+    chime=ctx.createGain();
+    chime.gain.value=+volume11.value/100;
+    chime.connect(ctx.destination);
+    const wave=ctx.createPeriodicWave(new Float32Array(4),new Float32Array([0,.67,.17,.07]),{disableNormalization:true});
+    const start=ctx.currentTime+.03;
+    for(let k=0;k<seconds/1.5;k++){
+      const notes=k%2?[880,1109,1319,1109]:[784,988,1175,988];
+      notes.forEach((freq,j)=>{
+        const o=ctx.createOscillator(),g=ctx.createGain(),at=start+1.5*k+.29*j;
+        o.setPeriodicWave(wave);o.frequency.value=freq;
+        o.connect(g).connect(chime);
+        g.gain.setValueAtTime(0,at);
+        g.gain.linearRampToValueAtTime(.94,at+.013);
+        g.gain.linearRampToValueAtTime(.89,at+.209);
+        g.gain.linearRampToValueAtTime(0,at+.265);
+        o.start(at);o.stop(at+.27);notes11.push(o);
+      });
+    }
   }
-  $("test").onclick = () => notify("Alarm preview \xB7 12 seconds");
+  $("test").onclick=()=>notify("Alarm preview · "+duration11.value+" seconds");
   $("start").onclick = () => {
     if (until) {
       left = Math.max(1, Math.ceil((until - Date.now()) / 1e3));
