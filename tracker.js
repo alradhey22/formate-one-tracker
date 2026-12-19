@@ -21062,7 +21062,7 @@ ${suffix}`;
   }
   if (shouldShowDeprecationWarning()) console.warn("\u26A0\uFE0F  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715");
 
-  // v7.js
+  // v8.js
   var $ = (id) => document.getElementById(id);
   var key = "formate-one-v1";
   var day = (d = /* @__PURE__ */ new Date()) => new Date(+d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
@@ -21073,7 +21073,7 @@ ${suffix}`;
   var ctx;
   var until = 0;
   var left = 1500;
-  var types = { Habits: ["Habit"], Work: ["Task", "Project"], Money: ["Description", "Amount (\u20B9)", "Expense|Income"], Gym: ["Exercise", "Sets", "Reps", "Weight (kg)"], Sleep: ["Bedtime", "Wake time", "Notes"], Distractions: ["Distraction", "Minutes", "Trigger"], Alarms: ["Reminder", "Time"], Notes: ["Note"], Focus: ["Activity", "Minutes"], Smoking: ["Cigarettes", "Trigger"], Skincare: ["Routine", "Morning|Evening"], Goals: ["Goal", "Target", "Progress"], Water: ["Millilitres"], Plans: ["Workout plan", "Exercises"], Bills: ["Bill or EMI", "Amount (\u20B9)"], Routines: ["Routine", "Weekdays|Weekend|Daily"] };
+  var types = { Body: ["Weight (kg)", "Waist (cm)"], Habits: ["Habit"], Work: ["Task", "Project"], Money: ["Description", "Amount (\u20B9)", "Expense|Income"], Gym: ["Exercise", "Sets", "Reps", "Weight (kg)"], Sleep: ["Bedtime", "Wake time", "Notes"], Distractions: ["Distraction", "Minutes", "Trigger"], Alarms: ["Reminder", "Time"], Notes: ["Note"], Focus: ["Activity", "Minutes"], Smoking: ["Cigarettes", "Trigger"], Skincare: ["Routine", "Morning|Evening"], Goals: ["Goal", "Target", "Progress"], Water: ["Millilitres"], Plans: ["Workout plan", "Exercises"], Bills: ["Bill or EMI", "Amount (\u20B9)"], Routines: ["Routine", "Weekdays|Weekend|Daily"] };
   var repeat = (t) => ["Habits", "Alarms", "Goals", "Plans", "Routines", "Bills"].includes(t);
   var date = $("date");
   date.value = day();
@@ -21284,10 +21284,11 @@ ${suffix}`;
     }
     $("caption").textContent = (r ? "Edit " : "Add ") + label(tab);
     $("fields").innerHTML = (types[tab] || ["Entry"]).filter((n) => n !== "Time").map((n, j) => {
-      let v = r?.v[j] ?? "", num = /Amount|Sets|Reps|Weight|Minutes|Cigarettes|Target|Progress|Millilitres/.test(n), time = /^(Time|Bedtime|Wake time)$/.test(n);
+      let v = r?.v[j] ?? "", num = /Amount|Waist|Sets|Reps|Weight|Minutes|Cigarettes|Target|Progress|Millilitres/.test(n), time = /^(Time|Bedtime|Wake time)$/.test(n);
       return "<label>" + (n.includes("|") ? "Type" : n) + (n.includes("|") ? "<select>" + n.split("|").map((x) => "<option " + (x === v ? "selected" : "") + ">" + x + "</option>").join("") + "</select>" : "<input maxlength=250 " + (num ? "type=number min=0 step=" + (/Sets|Reps|Minutes/.test(n) ? 1 : 0.01) : time ? "type=time" : "") + ' value="' + esc(v) + '" ' + (["Notes", "Project", "Trigger"].includes(n) ? "" : "required") + ">") + "</label>";
     }).join("");
     setupReminder(r);
+    if (["Focus", "Distractions"].includes(tab)) $("rem").insertAdjacentHTML("afterbegin", '<label>Start time \xB7 IST (optional)<input type=time id=startAt value="' + esc(String(r?.at || "")) + '"></label>');
     $("remove").hidden = !r;
     $("modal").showModal();
   }
@@ -21401,6 +21402,8 @@ ${suffix}`;
     tick();
   };
   $("reset").onclick = () => {
+    quickFocus = false;
+    $("timerTitle").textContent = "Focus timer";
     until = 0;
     left = lengthSec();
     tick();
@@ -21421,7 +21424,9 @@ ${suffix}`;
         until = 0;
         left = lengthSec();
         notify("Focus session complete");
-        logFocus();
+        logFocus(quickFocus);
+        quickFocus = false;
+        $("timerTitle").textContent = "Focus timer";
       }
     }
     $("start").textContent = until ? "Pause" : "Start";
@@ -21471,13 +21476,15 @@ ${suffix}`;
     return r && (!r.group || typeof r.group === "string" && /^custom-[a-f0-9-]{36}$/.test(r.group) && r.t === "Notes") && (!r.reminder || schedules.includes(r.reminder.mode) && /^([01]\d|2[0-3]):[0-5]\d$/.test(r.reminder.time) && /^\d{4}-\d\d-\d\d$/.test(r.reminder.start) && Number.isFinite(Date.parse(r.reminder.start))) && Object.hasOwn(types, r.t) && Array.isArray(r.v) && r.v.length === types[r.t].length && r.v.every((x) => typeof x === "string") && typeof r.d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r.d) && Array.isArray(r.done) && r.done.every((x) => typeof x === "string");
   }
   function clean(r) {
-    return { t: r.t, v: r.v, d: r.d, done: r.done, reminder: r.reminder, group: r.group, definition: r.definition, origin: r.origin };
+    return { at: r.at, t: r.t, v: r.v, d: r.d, done: r.done, reminder: r.reminder, group: r.group, definition: r.definition, origin: r.origin };
   }
   function payload(r) {
-    return { category: r.t, entry_date: r.d, data: { values: r.v, done: r.done, reminder: r.reminder, group: r.group, definition: r.definition, origin: r.origin } };
+    const body = r.t === "Body";
+    return { category: body ? "Notes" : r.t, entry_date: r.d, data: { bodyMetrics: body ? r.v : void 0, at: r.at, values: body ? [r.v[0] + " kg \xB7 " + r.v[1] + " cm waist"] : r.v, done: r.done, reminder: r.reminder, group: r.group, definition: r.definition, origin: r.origin } };
   }
   function unpack(x) {
-    let r = { id: x.id, t: x.category, d: x.entry_date, v: x.data?.values, done: x.data?.done, reminder: x.data?.reminder, group: x.data?.group, definition: x.data?.definition, origin: x.data?.origin, rev: x.updated_at };
+    const metrics = x.category === "Notes" && Array.isArray(x.data?.bodyMetrics) && x.data.bodyMetrics.length === 2 && x.data.bodyMetrics.every((n) => typeof n === "string" && Number.isFinite(+n) && +n > 0);
+    let r = { id: x.id, at: x.data?.at, t: metrics ? "Body" : x.category, d: x.entry_date, v: metrics ? x.data.bodyMetrics : x.data?.values, done: x.data?.done, reminder: x.data?.reminder, group: x.data?.group, definition: x.data?.definition, origin: x.data?.origin, rev: x.updated_at };
     if (!valid(r)) throw Error("Unrecognized record. Your cloud data is unchanged.");
     return r;
   }
@@ -21542,6 +21549,7 @@ ${suffix}`;
   $("form").onsubmit = (e) => {
     e.preventDefault();
     const v = [...$("fields").querySelectorAll("input,select")].map((el) => el.value.trim());
+    if (tab === "Body" && v.some((n) => !(+n > 0))) return alert("Use positive measurements.");
     if (!v[0]) return alert("Enter a value first.");
     const a = $("schedule").disabled ? void 0 : readReminder();
     const item = editing ? { ...editing, v } : { t: tab, d: date.value, v, done: [], newId: newId ??= crypto.randomUUID() };
@@ -21557,6 +21565,7 @@ ${suffix}`;
       item.t = "Notes";
       item.group = tab;
     }
+    if ($("startAt")) item.at = $("startAt").value;
     item.reminder = a;
     write(item);
   };
@@ -21612,6 +21621,10 @@ ${suffix}`;
   $("bring").onclick = () => merge(prior);
   $("sync").onclick = () => run();
   function lock() {
+    quickFocus = false;
+    clearPhotos();
+    $("album").close();
+    window.speechSynthesis?.cancel();
     $("kudos").hidden = true;
     $("assistant").close();
     page = "today";
@@ -21717,6 +21730,7 @@ ${suffix}`;
   };
   var dueOn = (r, m) => m + "-" + String(Math.min(+r.d.slice(-2), new Date(+m.slice(0, 4), +m.slice(-2), 0).getDate())).padStart(2, "0");
   function extra(r) {
+    if (r.t === "Body") return "kg \xB7 " + r.v[1] + " cm waist";
     if (r.t === "Goals") return r.v[2] + " / " + r.v[1] + (+r.v[1] ? " \xB7 " + Math.round(r.v[2] * 100 / r.v[1]) + "%" : "");
     if (r.t === "Bills") return money(+r.v[1]) + " \xB7 Due " + dueOn(r, date.value.slice(0, 7)) + (r.done.includes(date.value.slice(0, 7)) ? " \xB7 Paid" : "");
     if (r.t === "Focus") return r.v[1] + " min";
@@ -21753,12 +21767,12 @@ ${suffix}`;
     snoozed = { at: Date.now() + 3e5, text: $("notice").textContent };
     $("ring").hidden = true;
   };
-  function logFocus() {
+  function logFocus(short) {
     if (busy || $("modal").open || !loaded) {
       $("timerNote").textContent = "Session finished. Add it manually in Focus.";
       return;
     }
-    write({ t: "Focus", d: day(), v: ["Focus session", String(prefs.minutes || 25)], done: [], newId: crypto.randomUUID() });
+    write({ t: "Focus", d: day(), at: new Date(Date.now() + 198e5 - 6e4 * (short ? 2 : prefs.minutes || 25)).toISOString().slice(11, 16), v: [short ? "Two-minute start" : "Focus session", String(short ? 2 : prefs.minutes || 25)], done: [], newId: crypto.randomUUID() });
   }
   function daily(d) {
     let a = data.filter((r) => scheduled(r, d)), tasks = a.filter((r) => ["Work", "Habits", "Routines"].includes(r.t)), completed = tasks.filter((r) => r.done.includes(d)).length;
@@ -21802,7 +21816,10 @@ ${suffix}`;
       if (i != null) $("point").textContent = days[i] + " \xB7 " + fmt(values[i]);
     };
   }
-  $("period").onchange = analytics;
+  $("period").onchange = () => {
+    analytics();
+    report(date.value);
+  };
   function go(t) {
     navigate(t === "Agenda" ? "today" : "logs", t);
   }
@@ -21891,6 +21908,7 @@ ${suffix}`;
     expanded = false;
     if (k === "logs") lastLog = t;
     render();
+    pulse();
     window.scrollTo({ top: 0, behavior: "instant" });
   }
   function paintTabs() {
@@ -21923,17 +21941,20 @@ ${suffix}`;
     $("greet").textContent = d === day() ? "Good " + (h < 12 ? "morning" : h < 17 ? "afternoon" : "evening") + (name ? ", " + name : "") + "!" : "Your day at a glance";
     const k = daily(d), n = k.total - k.completed;
     $("brief").textContent = !loaded ? "Getting your agenda\u2026" : !k.total ? "Add a habit or task to get started." : n ? k.completed + " of " + k.total + " tasks done. " + n + " to go." : "You finished all " + k.total + " tasks. Nice work!";
+    paintEight(d, k, home, settings);
     for (let b of $("overview").children) {
       const key2 = b.dataset.log;
       if (key2 !== "Agenda") b.insertAdjacentHTML("afterbegin", icon(key2));
       else {
         const dial = b.querySelector(".dial");
-        dial.style.background = "conic-gradient(#71ffeb " + (k.Completion || 0) + "%,#ffffff25 0)";
+        dial.style.setProperty("--arc", (k.Completion || 0) + "%");
+        dial.style.background = "conic-gradient(#71ffeb var(--arc),#ffffff25 0)";
         dial.firstElementChild.innerHTML = icon(key2);
       }
     }
   }
   function reply(choice) {
+    if (handleEight(choice)) return;
     const d = date.value, k = daily(d);
     let answer = "";
     if (choice === "My tasks") {
@@ -21955,7 +21976,7 @@ ${suffix}`;
       go("Alarms");
       openForm(-1);
       return;
-    } else answer = "Hi, I\u2019m Nova. " + $("brief").textContent + "\n" + ($("next6").querySelector("[data-open]") ? "Next alert \xB7 " + $("next6").querySelector("b").textContent + " \xB7 " + $("next6").querySelector("div:last-child small").textContent : "What would you like to do?");
+    } else answer = briefing(d) + "\n\nHi, I\u2019m Nova. " + $("brief").textContent + "\n" + ($("next6").querySelector("[data-open]") ? "Next alert \xB7 " + $("next6").querySelector("b").textContent + " \xB7 " + $("next6").querySelector("div:last-child small").textContent : "What would you like to do?");
     $("answer").textContent = answer;
   }
   $("ask").onclick = $("bot").onclick = () => {
@@ -21966,4 +21987,320 @@ ${suffix}`;
     if (e.target.matches("button")) reply(e.target.textContent);
   };
   $("closeNova").onclick = () => $("assistant").close();
+  var quickFocus = false;
+  var settings8 = JSON.parse(localStorage.getItem("nova8") || "{}");
+  var lastPage = "";
+  var cards8 = { Agenda: "Progress", Money: "Spending", Sleep: "Sleep", Focus: "Focus" };
+  $("theme").value = settings8.theme || "Orbit";
+  $("saving").value = settings8.goal || "";
+  $("buzz").checked = !!settings8.buzz;
+  $("cards8").innerHTML = Object.entries(cards8).map(([key2, title]) => '<label><input type=checkbox value="' + key2 + '" ' + (settings8.hide?.includes(key2) ? "" : "checked") + "> " + title + "</label>").join("");
+  $("store8").onclick = () => {
+    if (!$("saving").reportValidity()) return;
+    settings8 = { theme: $("theme").value, goal: +$("saving").value, buzz: $("buzz").checked, hide: [...$("cards8").querySelectorAll(":not(:checked)")].filter((x) => x.tagName === "INPUT").map((x) => x.value) };
+    localStorage.setItem("nova8", JSON.stringify(settings8));
+    render();
+    pulse();
+    $("store8").textContent = "Saved";
+    setTimeout(() => $("store8").textContent = "Save on this device", 1600);
+  };
+  function pulse() {
+    if (settings8.buzz) navigator.vibrate?.(16);
+  }
+  var touch;
+  $("week").addEventListener("touchstart", (e) => {
+    touch = e.touches.length === 1 ? e.touches[0] : null;
+  }, { passive: true });
+  $("week").addEventListener("touchend", (e) => {
+    if (!touch) return;
+    const dx = e.changedTouches[0].clientX - touch.clientX, dy = e.changedTouches[0].clientY - touch.clientY;
+    if (Math.abs(dx) > 52 && Math.abs(dx) > 2 * Math.abs(dy)) {
+      e.preventDefault();
+      date.value = shift(date.value, dx > 0 ? -1 : 1);
+      render();
+      pulse();
+    }
+    touch = null;
+  }, { passive: false });
+  function openTasks(d) {
+    return data.filter((r) => scheduled(r, d) && (["Habits", "Work", "Routines"].includes(r.t) || r.t === "Bills" && dueOn(r, d.slice(0, 7)) <= d) && !r.done.includes(stamp(r, d))).sort((a, b) => Number(b.t === "Work") - Number(a.t === "Work"));
+  }
+  function briefing(d) {
+    const k = daily(d), pending = openTasks(d), h = +istNow().slice(11, 13), eve = d < day() || d === day() && h >= 18;
+    return (eve ? "Evening review" : d === day() && h < 12 ? "Morning briefing" : "Daily briefing") + " \xB7 " + d + "\n" + k.completed + " of " + k.total + " planned tasks complete." + (pending.length ? "\n" + (eve ? "Still open" : "Priorities") + "\n" + pending.slice(0, 3).map((r) => "\u2022 " + r.v[0]).join("\n") : "\nNo pending items.") + (d === day() && h >= 20 && h < 23 && pending.some((r) => /read/i.test(r.v[0])) ? "\nHave a few minutes? Try two pages before bed." : "") + ((/* @__PURE__ */ new Date(d + "T12:00")).getDay() === 0 ? "\nYour Sunday review is in Insights." : "");
+  }
+  function handleEight(choice) {
+    let out = $("answer");
+    if (choice === "Briefing") out.textContent = briefing(date.value);
+    else if (choice === "Read aloud") {
+      const voice = window.speechSynthesis, local = voice?.getVoices().find((v) => v.localService && /^en/i.test(v.lang));
+      if (!local) {
+        out.textContent = "No local English voice available. Check your device speech settings.";
+        return true;
+      }
+      voice.cancel();
+      const speech = new SpeechSynthesisUtterance(out.textContent);
+      speech.voice = local;
+      voice.speak(speech);
+    } else if (choice === "Feeling stuck?") {
+      const first = openTasks(day()).find((r) => r.t === "Work" || r.t === "Routines");
+      out.textContent = (first ? "Try \u201C" + first.v[0] + "\u201D. Write the first step and do just that." : "Pick one small task. Close distractions and take the first step.") + "\nStart with two minutes. Keep this page open.";
+      $("begin8").hidden = false;
+      $("trigger8").hidden = false;
+      return true;
+    } else if (choice === "Start 2 min") {
+      if (until || left !== lengthSec() || quickFocus) {
+        out.textContent = "Finish or reset your current focus timer first.";
+        return true;
+      }
+      if (!loaded) return true;
+      $("assistant").close();
+      date.value = day();
+      go("Focus");
+      quickFocus = true;
+      left = 120;
+      $("timerTitle").textContent = "Two-minute start";
+      $("start").click();
+      return true;
+    } else if (choice === "Log distraction") {
+      $("assistant").close();
+      date.value = day();
+      go("Distractions");
+      openForm(-1);
+      return true;
+    } else {
+      $("begin8").hidden = true;
+      $("trigger8").hidden = true;
+      return false;
+    }
+    if (choice !== "Read aloud") {
+      $("begin8").hidden = true;
+      $("trigger8").hidden = true;
+    }
+    return true;
+  }
+  $("questions").insertAdjacentHTML("afterbegin", "<button hidden class=hot id=begin8>Start 2 min</button><button hidden id=trigger8>Log distraction</button>");
+  $("assistant").addEventListener("close", () => window.speechSynthesis?.cancel());
+  $("stuck").onclick = () => {
+    reply("Feeling stuck?");
+    $("assistant").showModal();
+  };
+  function score(d) {
+    let xp = 0, best = 0, now = 0;
+    for (const r of data.filter((r2) => ["Habits", "Work", "Routines"].includes(r2.t))) {
+      let dates = [...new Set(r.done.filter((x) => x <= d))].sort();
+      xp += 10 * dates.length;
+      if (r.t !== "Habits") continue;
+      let run2 = 0, prev;
+      for (const x of dates) {
+        run2 = prev && shift(prev, 1) === x ? run2 + 1 : 1;
+        best = Math.max(best, run2);
+        prev = x;
+      }
+      if (prev === d || prev === shift(d, -1)) now = Math.max(now, run2);
+    }
+    return { xp, best, now, level: 1 + Math.floor(xp / 200) };
+  }
+  function paintEight(d, k, home, settings) {
+    document.body.dataset.theme = settings8.theme || "Orbit";
+    $("options").hidden = !settings;
+    const s = score(day());
+    $("level").textContent = "Nova \xB7 Lv " + s.level + "   \u2726   " + s.xp + " XP" + (s.now ? "   \xB7   " + s.now + " day streak" : "");
+    $("bot").classList.toggle("happy", k.Completion === 100);
+    $("bot").querySelector("img").src = k.Completion === 100 ? "happy.svg" : "nova.svg";
+    if (home && (/* @__PURE__ */ new Date(d + "T12:00")).getDay() === 0) $("brief").textContent += " Sunday review in Insights.";
+    for (const b of $("overview").children) b.hidden = !!settings8.hide?.includes(b.dataset.log);
+    $("overview").hidden = !home || settings8.hide?.length === 4;
+    $("money8").hidden = !["Money", "Bills"].includes(tab);
+    if (!$("money8").hidden) budget8(d);
+    $("in8").hidden = page !== "insights";
+    if (page === "insights") report(d);
+    $("fit8").hidden = !["Gym", "Body", "Skincare"].includes(tab);
+    if (!$("fit8").hidden) fitness(d);
+    const key2 = page + tab;
+    if (key2 !== lastPage && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      for (const el of [$("hero"), $("board"), $("in8"), $("alerts")]) if (!el.hidden) el.animate([{ opacity: 0.5, translate: "0 5px" }, { opacity: 1, translate: "0 0" }], { duration: 220 });
+      lastPage = key2;
+    }
+  }
+  function budget8(d) {
+    const m = summary(d), month2 = d.slice(0, 7), today = day(), days = new Date(+month2.slice(0, 4), +month2.slice(5), 0).getDate();
+    const left2 = month2 === today.slice(0, 7) ? days - Number(today.slice(-2)) + 1 : month2 > today.slice(0, 7) ? days : 0;
+    const alerts = data.filter((r) => alarm(r) && /salary|EMI|SIP/i.test(r.v[0])).map((r) => ({ r, time: nextTime(r) })).filter((x) => Number.isFinite(x.time)).sort((a, b) => a.time - b.time);
+    const pay = alerts.find((x) => /salary/i.test(x.r.v[0])), when = (x) => new Date(x.time + 198e5).toISOString().slice(0, 10);
+    const sip = data.filter((r) => r.t === "Alarms" && alarm(r)?.mode === "Monthly" && alarm(r).start.slice(0, 7) <= month2 && /verify.*SIP debit/i.test(r.v[0])).reduce((a, r) => a + Number((r.v[0].match(/₹([\d,]+)/)?.[1] || "0").replaceAll(",", "")), 0);
+    const covered = data.filter((r) => /\bSIP\b/i.test(r.v[0]) && (r.t === "Money" && r.v[2] === "Expense" && r.d.startsWith(month2) || r.t === "Bills" && r.d.slice(0, 7) <= month2)).reduce((a, r) => a + Number(r.v[1]), 0);
+    const reserved = Math.max(0, sip - covered), goal = settings8.goal || 0, net = m.inc - m.out - m.pending - reserved - goal;
+    const free = prefs.budget ? Math.min(net, prefs.budget - m.out - m.pending - reserved) : net;
+    $("money8").innerHTML = "<small>DAILY ALLOWANCE \xB7 " + month2 + "</small><strong>" + (left2 ? money(Math.max(0, Math.floor(free / left2))) + " / day" : "Month closed") + "</strong><p>Logged income " + money(m.inc) + " \xB7 Spent " + money(m.out) + " \xB7 Unpaid bills " + money(m.pending) + " \xB7 SIP reserve " + money(reserved) + " \xB7 Savings goal " + money(goal) + "</p>" + (free < 0 ? "<p class=warn>Shortfall of " + money(-free) + " against logged income or budget. Check your entries.</p>" : "") + "<small>Estimate from logged income only, capped by your budget. " + (left2 ? left2 + " days remaining. " : "") + "Log SIP expenses with \u201CSIP\u201D in the name to release the reserve. Set savings in Settings.</small><h3>Upcoming reminders</h3>" + (pay ? "<b>Salary check in " + Math.round((Date.parse(when(pay)) - Date.parse(istNow().slice(0, 10))) / 864e5) + " days</b>" : "") + (alerts.map((x) => "<article><small>" + when(x) + "</small><div>" + esc(x.r.v[0]) + "</div></article>").join("") || "<p>Add a salary, EMI or SIP reminder in Alarms.</p>");
+  }
+  function report(d) {
+    const s = score(d), n = +$("period").value;
+    const range = (end, len) => Array.from({ length: len }, (_, i) => shift(end, i + 1 - len));
+    const totals = (days2) => {
+      let a2 = days2.map(daily), sum = (key2) => a2.reduce((n2, k) => n2 + (k[key2] || 0), 0);
+      return [sum("total") ? Math.round(sum("completed") * 100 / sum("total")) + "%" : "\u2014", hm(sum("Focus")), hm(sum("Distractions")), money(sum("Spending"))];
+    };
+    const days = range(d, n), a = totals(days), b = totals(range(shift(d, -n), n));
+    const habits = data.filter((r) => r.t === "Habits" && r.d <= d).map((r) => {
+      let dates = days.filter((x) => x >= r.d);
+      return { name: r.v[0], rate: Math.round(100 * dates.filter((x) => r.done.includes(x)).length / dates.length) };
+    }).sort((a2, b2) => b2.rate - a2.rate);
+    const triggers = /* @__PURE__ */ new Map();
+    for (const r of data.filter((r2) => r2.t === "Distractions" && days.includes(r2.d))) {
+      let key2 = r.v[2].trim().toLowerCase() || r.v[0];
+      triggers.set(key2, (triggers.get(key2) || 0) + Number(r.v[1]));
+    }
+    const top = [...triggers].sort((a2, b2) => b2[1] - a2[1])[0];
+    const sunday = shift(d, -(/* @__PURE__ */ new Date(d + "T12:00")).getDay()), sun = totals(range(sunday, 7));
+    const medals = [s.xp >= 10 ? "First step" : "", s.best >= 3 ? "3-day streak" : "", s.best >= 7 ? "7-day streak" : "", s.xp >= 500 ? "500 XP" : ""].filter(Boolean);
+    const rank = (h) => esc(h.name) + " \xB7 " + h.rate + "%";
+    const peaks = ["Focus", "Distractions"].map((cat) => {
+      const buckets = Array(24).fill(0);
+      for (const r of data) if (r.t === cat && days.includes(r.d) && /^([01]\d|2[0-3]):[0-5]\d$/.test(r.at)) buckets[Number(r.at.slice(0, 2))] += Number(r.v[1]);
+      const high = Math.max(...buckets);
+      return "<p>" + cat + " \xB7 " + (high ? String(buckets.indexOf(high)).padStart(2, "0") + ":00 IST \xB7 " + high + " min logged" : "Add start times to see patterns") + "</p>";
+    }).join("");
+    $("in8").innerHTML = "<div class=row><h2>Nova \xB7 Level " + s.level + "</h2><b>" + s.xp + ' XP</b></div><progress max=200 value="' + s.xp % 200 + '"></progress><p>10 XP per habit, task or routine done \xB7 ' + (200 - s.xp % 200) + " XP to level up</p><div class=chips>" + medals.map((x) => "<span>\u2726 " + x + "</span>").join("") + "</div><p>Longest active habit streak " + s.now + " days \xB7 Record " + s.best + " days</p><h3>Daily completion \xB7 Last 28 days</h3><div class=heat>" + range(d, 28).map((x) => {
+      let pct = daily(x).Completion;
+      return '<button data-jump="' + x + '" aria-label="' + x + " " + (pct == null ? "No plan" : pct + "%") + '" style="--fill:' + (pct == null ? 0 : 0.12 + pct * 8e-3) + '">' + Number(x.slice(-2)) + "</button>";
+    }).join("") + '</div><small>Brighter days have more completed tasks. Tap to open.</small><nav><button data-span=7 class="' + (n === 7 ? "hot" : "") + '">7 days</button><button data-span=30 class="' + (n === 30 ? "hot" : "") + '">30 days</button></nav><h3>' + n + " days vs previous " + n + "</h3>" + ["Consistency", "Focus", "Distractions", "Daily expenses"].map((title, i) => "<article><div>" + title + "</div><small>" + b[i] + " \u2192</small><b>" + a[i] + "</b></article>").join("") + (habits.length ? "<p>Top habit \xB7 " + rank(habits[0]) + "</p>" + (habits.at(-1).rate < habits[0].rate ? "<p>Needs attention \xB7 " + rank(habits.at(-1)) + "</p>" : "") : "") + (top ? "<p>Top distraction trigger \xB7 " + esc(top[0]) + " (" + top[1] + " min)</p>" : "") + "<h3>Top start hours</h3>" + peaks + "<h3>Sunday review \xB7 " + sunday + "</h3><p>Week ending Sunday \xB7 " + sun[0] + " completion \xB7 " + sun[1] + " focused \xB7 " + sun[2] + " distracted</p>";
+  }
+  $("in8").onclick = (e) => {
+    if (e.target.dataset.span) {
+      $("period").value = e.target.dataset.span;
+      $("period").onchange();
+    }
+    if (e.target.dataset.jump) {
+      date.value = e.target.dataset.jump;
+      navigate("today", "Agenda");
+    }
+  };
+  function fitness(d) {
+    const rows = (t) => data.filter((r) => r.t === t && r.d <= d).sort((a, b) => b.d.localeCompare(a.d));
+    let html = '<nav><button data-fit="Body">Measurements</button><button data-fit="Gym">Workouts</button><button data-fit="album">Photos</button></nav>';
+    if (tab === "Body") {
+      const logs = rows("Body").slice(0, 12).reverse();
+      html += logs.length ? [0, 1].map((i) => {
+        const nums = logs.map((r) => Number(r.v[i])), min = Math.min(...nums), max = Math.max(...nums);
+        return "<h3>" + (i ? "Waist \xB7 cm" : "Weight \xB7 kg") + " \xB7 " + nums.at(-1) + "</h3><div class=trend>" + logs.map((r, j) => '<button data-jump="' + r.d + '" title="' + r.d + '" style="height:' + (32 + 64 * (nums[j] - min) / (max - min || 1)) + '%">' + nums[j] + "</button>").join("") + "</div><small>" + logs[0].d + " \u2014 " + logs.at(-1).d + " \xB7 Tap a bar to open</small>";
+      }).join("") : "<p>Log weight and waist with + Add to see your trend.</p>";
+    } else if (tab === "Gym") {
+      const byName = /* @__PURE__ */ new Map();
+      for (const r of rows("Gym")) {
+        let key2 = r.v[0].trim().toLowerCase();
+        if (!byName.has(key2)) byName.set(key2, []);
+        byName.get(key2).push(r);
+      }
+      html += "<h3>Training history</h3>" + ([...byName.values()].map((list) => "<details><summary>" + esc(list[0].v[0]) + " \xB7 Best " + Math.max(...list.map((r) => +r.v[3])) + " kg</summary>" + list.map((r) => '<button data-jump="' + r.d + '">' + r.d + " \xB7 " + esc(r.v[1]) + " \xD7 " + esc(r.v[2]) + " at " + esc(r.v[3]) + " kg</button>").join("") + "</details>").join("") || "<p>Add an exercise to start tracking sets, reps and weight.</p>");
+    }
+    $("fit8").innerHTML = html;
+  }
+  $("fit8").onclick = (e) => {
+    const { fit, jump } = e.target.dataset;
+    if (jump) {
+      date.value = jump;
+      render();
+    } else if (fit === "album") {
+      $("kind").value = tab === "Skincare" ? "Skincare" : "Physique";
+      $("album").showModal();
+      showPhotos();
+    } else if (fit) go(fit);
+  };
+  var urls = [];
+  var viewId = 0;
+  function clearPhotos() {
+    viewId++;
+    urls.forEach((x) => URL.revokeObjectURL(x));
+    urls = [];
+    $("gallery").replaceChildren();
+    $("upload").value = "";
+  }
+  $("album").onclose = clearPhotos;
+  $("finish").onclick = () => $("album").close();
+  $("kind").onchange = showPhotos;
+  async function photoStore(action) {
+    const { data: { session } } = await supa.auth.getSession();
+    if (!session || !active) throw Error();
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open("nova-photos-" + session.user.id, 1);
+      request.onupgradeneeded = () => request.result.createObjectStore("images", { keyPath: "id" });
+      request.onerror = () => reject();
+      request.onsuccess = () => {
+        const db = request.result, tx = db.transaction("images", "readwrite"), q = action(tx.objectStore("images"));
+        tx.oncomplete = () => {
+          db.close();
+          resolve(q.result);
+        };
+        tx.onabort = () => {
+          db.close();
+          reject();
+        };
+      };
+    });
+  }
+  async function showPhotos() {
+    clearPhotos();
+    const token = viewId;
+    $("photoLabel").textContent = "Add photo for " + date.value;
+    $("photoStatus").textContent = "Loading\u2026";
+    try {
+      const items = await photoStore((s) => s.getAll());
+      if (token !== viewId || !active) return;
+      const list = items.filter((x) => x.kind === $("kind").value).sort((a, b) => b.d.localeCompare(a.d));
+      $("photoStatus").textContent = list.length ? "Compare by month" : "No photos on this device yet.";
+      let month2 = "";
+      for (const r of list) {
+        if (month2 !== r.d.slice(0, 7)) {
+          month2 = r.d.slice(0, 7);
+          let h = document.createElement("h3");
+          h.textContent = month2;
+          $("gallery").append(h);
+        }
+        const fig = document.createElement("figure"), img = document.createElement("canvas"), btn = document.createElement("button");
+        const bitmap = await createImageBitmap(r.blob);
+        if (token !== viewId || !active) {
+          bitmap.close();
+          return;
+        }
+        img.width = bitmap.width;
+        img.height = bitmap.height;
+        img.getContext("2d").drawImage(bitmap, 0, 0);
+        bitmap.close();
+        img.setAttribute("aria-label", r.kind + " " + r.d);
+        btn.textContent = "Delete";
+        btn.onclick = async () => {
+          if (confirm("Delete this local photo permanently?")) try {
+            await photoStore((s) => s.delete(r.id));
+            showPhotos();
+          } catch {
+            $("photoStatus").textContent = "Could not delete photo.";
+          }
+        };
+        fig.append(img, r.d, btn);
+        $("gallery").append(fig);
+      }
+    } catch {
+      $("photoStatus").textContent = "Photo storage unavailable on this browser.";
+    }
+  }
+  $("upload").onchange = async (e) => {
+    const file = e.target.files[0], token = viewId;
+    if (!file) return;
+    try {
+      const img = await createImageBitmap(file), c = document.createElement("canvas"), scale = Math.min(1, 1100 / Math.max(img.width, img.height));
+      c.width = img.width * scale;
+      c.height = img.height * scale;
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      img.close();
+      const blob = await new Promise((resolve) => c.toBlob(resolve, "image/jpeg", 0.84));
+      if (!blob) throw Error();
+      if (token !== viewId) return;
+      const item = { id: crypto.randomUUID(), kind: $("kind").value, d: date.value, blob };
+      await photoStore((s) => s.put(item));
+      if (token === viewId) showPhotos();
+    } catch {
+      $("photoStatus").textContent = "Could not save. Try a smaller JPEG or check available space.";
+    }
+  };
 })();
