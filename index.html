@@ -88,7 +88,7 @@ dialog,#dock{background:#11182af7;border-color:#b1c9ff35}
 .finished{opacity:.6;text-decoration:line-through}#list details{margin:15px 0}#list summary{cursor:pointer;color:#ccfa65}#overview{margin-bottom:10px}
 #monthBtn{margin-left:auto}#tools{margin:0 0 14px}#msg:empty,#greet:empty{display:none}#greet{margin-top:10px}#heading{margin:10px 0}#week+br{display:none}#week{margin-bottom:12px}#overview small{line-height:1.3}#tabs button.hot{box-shadow:0 1px 8px #beee5612}#date{width:auto}
 @media(max-width:600px){#heading{font-size:23px}#monthBtn,#date{padding:8px;font-size:12px}#date{width:121px}#week button{padding:8px 0}#week i{margin-top:5px}#next6 button{padding:12px}#next6 small{font-size:10px}#overview button{padding:11px}#overview strong{margin:2px 0}#tabs button{font-size:12px}#manage article button{padding:9px 5px}#grid6 button{font-size:12px}}
-</style><link rel="stylesheet" href="orbit.css?v=9"><main id="app"  hidden><div id=kudos role=status hidden></div><p id=msg role=status></p><section id=legacy hidden><h2>Previous device records</h2><p id=info></p><nav><button id=bring class=hot>Import to cloud</button><button id=old>Download original</button></nav></section>
+</style><link rel="stylesheet" href="orbit.css?v=9"><link rel="stylesheet" href="portrait.css"><main id="app"  hidden><div id=kudos role=status hidden></div><p id=msg role=status></p><section id=legacy hidden><h2>Previous device records</h2><p id=info></p><nav><button id=bring class=hot>Import to cloud</button><button id=old>Download original</button></nav></section>
 <section id=ring role=alert hidden><span id=notice></span> <button id=snooze>Snooze 5 min</button> <button id=dismiss>Dismiss</button></section>
 <div id="hero"><div><small id=eyebrow></small><h1 id=greet></h1><div id=level></div><p id=brief></p><button id=ask>Ask Nova</button> <button id=stuck>Feeling stuck?</button></div><button id=bot aria-label="Talk to Nova"><img src="nova.svg" alt=""></button></div>
 <div class=row id=daybar><h2 id=heading>Today</h2><button id=monthBtn>Calendar</button><input type=date id=date aria-label="Log date"></div>
@@ -106,9 +106,9 @@ dialog,#dock{background:#11182af7;border-color:#b1c9ff35}
 <details id=history><summary>Recently deleted</summary><div id=trash></div></details><nav id="dock"><button data-to="greet">Today</button><button data-to="tabs">Track</button><button id="quick" class=hot>＋ Add</button><button data-to="reports">Insights</button><button data-to="alerts">Profile</button></nav></main><dialog id=future aria-labelledby=fTitle>
 <div class="row ftop"><div><small id=fDate></small><h2 id=fTitle>Future Me</h2></div><button id=fClose aria-label="Close daily progress">✕</button></div>
 <div class=fgrid><div>
-<div class=stage><div class=halo></div><canvas tabindex=0 id=figure aria-label="3D avatar. Drag or use left and right arrows to rotate."></canvas>
-<div id=rating></div><div class=rotate><button id=turnL aria-label="Rotate left">↶</button><button id=spin9>Spin 360°</button><button id=turnR aria-label="Rotate right">↷</button><button id=zoom9>Zoom</button></div></div>
-<div class=row><select id=tone aria-label="Coach personality"><option>Friendly</option><option>Mentor</option><option>Strict</option><option>Savage</option><option>Silent</option></select><select id=outfit aria-label="Wardrobe"></select></div>
+<div class=stage><canvas id=portrait width=360 height=454 tabindex=0 aria-label="Cartoon. Swipe or use arrow keys to turn"></canvas><output id=angle10></output><div class=halo></div><canvas tabindex=0 id=figure aria-label="3D avatar. Drag or use left and right arrows to rotate."></canvas>
+<div id=rating></div><div class=rotate><button id=prev10 aria-label="Previous view">←</button><button id=spin10>Spin 360°</button><button id=next10 aria-label="Next view">→</button><button id=zoom10>Zoom</button><button id=turnL aria-label="Rotate left">↶</button><button id=spin9>Spin 360°</button><button id=turnR aria-label="Rotate right">↷</button><button id=zoom9>Zoom</button></div></div>
+<div class=row><select id=tone aria-label="Coach personality"><option>Friendly</option><option>Mentor</option><option>Strict</option><option>Savage</option><option>Silent</option></select><button id=switch10>Use 3D</button></div><div class=row><select id=outfit aria-label="Wardrobe"></select></div>
 </div><div class=coach>
 <div class=row><b id=rank9></b><small id=xp9></small></div><progress max=200 id=bar9></progress>
 <div id=line9 aria-live=polite></div>
@@ -117,4 +117,4 @@ dialog,#dock{background:#11182af7;border-color:#b1c9ff35}
 <div class=row><h3>Today's priorities</h3><button id=add9>＋ Task</button></div><div id=queue9></div>
 <details><summary>Scoring &amp; wardrobe</summary><p>Work, habits and routines count. P1 earns 50, P2 30, P3 15 and P4 5 XP. Your daily percentage is completed points divided by planned points. One mission per day can earn 25 bonus XP on completion. Every 200 XP unlocks a level. Changing a recurring priority updates its history. Bills remain separate.</p><p>Rest day softens feedback for this date on this device. It keeps your records and alarms intact. Voice uses a local English voice if available.</p></details>
 </div></div></dialog>
-<script src="tracker.js?v=9"></script></html>
+<script src="tracker.js?v=9"></script><script src="portrait.js"></script></html>
