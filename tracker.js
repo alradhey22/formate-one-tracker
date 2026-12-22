@@ -21244,7 +21244,7 @@ ${suffix}`;
     $("list").innerHTML = (tab === "Alarms" ? data.filter((r) => alarm(r)).map((r) => ({ r, n: nextTime(r) })).sort((x, y) => x.n - y.n).map((x) => x.r) : rows.filter((r) => !r.definition && section(r) === tab)).map((r) => {
       let v = r.v, i = data.indexOf(r), sub = tab === "Gym" ? v[1] + " sets \xD7 " + v[2] + " reps \xB7 " + v[3] + " kg" : tab === "Sleep" ? hm(duration(...v)) + " \xB7 " + v[2] : tab === "Money" ? v[2] + " \xB7 \u20B9" + v[1] : tab === "Distractions" ? v[1] + " min \xB7 " + v[2] : extra(r);
       let n = tab === "Alarms" ? nextTime(r) : 0;
-      sub = [n === Infinity ? "No upcoming alert" : n ? "Next " + new Date(n + 198e5).toISOString().slice(0, 10) : "", r.origin ? "Moved from " + r.origin : "", tab === "Alarms" ? r.t === "Alarms" ? "" : r.t : sub, describe(r)].filter(Boolean).join(" \xB7 ");
+      sub = [r.at ? String(r.at)+" IST" : "", n === Infinity ? "No upcoming alert" : n ? "Next " + new Date(n + 198e5).toISOString().slice(0, 10) : "", r.origin ? "Moved from " + r.origin : "", tab === "Alarms" ? r.t === "Alarms" ? "" : r.t : sub, describe(r)].filter(Boolean).join(" \xB7 ");
       return "<article>" + (["Habits", "Work", "Routines", "Bills"].includes(tab) ? '<button aria-label="Toggle completion" data-done="' + i + '" class="' + (done(r) ? "hot" : "") + '">' + (done(r) ? "\u2713" : "\u25CB") + "</button>" : "") + "<div>" + tag9(r) + esc(tab === "Sleep" ? v[0] + " \u2013 " + v[1] : tab === "Water" ? v[0] + " ml" : tab === "Smoking" ? v[0] + " cigarettes" : v[0]) + "<small>" + esc(sub) + '</small></div><button data-edit="' + i + '">Edit</button></article>';
     }).join("") || "<p>No entries yet. Tap + Add to begin.</p>";
   }
@@ -21291,6 +21291,12 @@ ${suffix}`;
       let v = r?.v[j] ?? "", num = /Amount|Waist|Sets|Reps|Weight|Minutes|Cigarettes|Target|Progress|Millilitres/.test(n), time = /^(Time|Bedtime|Wake time)$/.test(n);
       return "<label>" + (n.includes("|") ? "Type" : n) + (n.includes("|") ? "<select>" + n.split("|").map((x) => "<option " + (x === v ? "selected" : "") + ">" + x + "</option>").join("") + "</select>" : "<input maxlength=250 " + (num ? "type=number min=0 step=" + (/Sets|Reps|Minutes/.test(n) ? 1 : 0.01) : time ? "type=time" : "") + ' value="' + esc(v) + '" ' + (["Notes", "Project", "Trigger"].includes(n) ? "" : "required") + ">") + "</label>";
     }).join("");
+    const normal=!["Alarms","Work"].includes(tab), timed=normal&&!["Focus","Distractions","Sleep"].includes(tab);
+    $("when12").innerHTML=normal?`<div class="pair"><label>${tab==="Bills"?"First due date":repeat(tab)?"Start date":"Entry date"}<input id="entryDate12" type="date" required min="1000-01-01" max="9999-12-31" value="${esc(r?.d||date.value)}"></label>${timed?'<label>Time · IST<input type="time" id="entryAt12" value="'+esc(r?r.at||"":istNow().slice(11,16))+'"></label>':""}</div><small>Past dates allowed ${hint12('Date')}</small>`:"";
+    if(tab==="Money"||tab==="Bills"){
+      const amount=$("fields").querySelector("input[type=number]"); amount.required=true;amount.min="0.01";
+      $("caption").textContent=tab==="Bills"?(r?"Edit monthly bill":"Add monthly bill"):(r?"Edit transaction":"Add transaction");
+    }
     planning(r);
     setupReminder(r);
     if (["Focus", "Distractions"].includes(tab)) $("rem").insertAdjacentHTML("afterbegin", '<label>Start time \xB7 IST (optional)<input type=time id=startAt value="' + esc(String(r?.at || "")) + '"></label>');
@@ -21517,7 +21523,27 @@ ${suffix}`;
     if (!valid(r)) throw Error("Unrecognized record. Your cloud data is unchanged.");
     return r;
   }
-  async function pull(g) {
+  // One owner, one historical cutoff. Keep the complete records recoverable.
+  async function fresh12(g,rows){
+    const cutoff="2026-12-22T06:59:03.000Z";
+    const marker="f1-fresh-20261222";
+    if(localStorage.getItem(marker))return;
+    const {data:{session}}=await supa.auth.getSession();
+    const uid=session?.user?.id;
+    if(!uid)return;
+    const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(uid))),v=>v.toString(16).padStart(2,"0")).join("");
+    if(hash!=="6c72ace385d27174c5e3c3105948d54cfedf89ab8841864776ec65a4ff7dedb6"||g!==generation)return;
+    const before=rows.filter(r=>r.user_id===uid&&!r.deleted_at&&Date.parse(r.created_at)<Date.parse(cutoff)&&Date.parse(r.updated_at)<Date.parse(cutoff));
+    if(before.length){
+      const stamp=new Date().toISOString();
+      const {error}=await table().update({deleted_at:stamp,updated_at:stamp}).eq("user_id",uid).is("deleted_at",null).lt("created_at",cutoff).lt("updated_at",cutoff);
+      if(error)throw Error("Could not archive old entries.");
+      if(g!==generation)return;
+      return true;
+    }
+    localStorage.setItem(marker,"1");
+  }
+  async function pull(g,verify12=false) {
     const rows = [];
     for (let i = 0; ; i += 250) {
       const { data: page2, error } = await table().select("*").order("created_at").order("id").range(i, i + 249);
@@ -21527,6 +21553,13 @@ ${suffix}`;
     }
     if (g !== generation) return;
     const current = rows.filter((r) => !r.deleted_at).map(unpack), removed = rows.filter((r) => r.deleted_at).map(unpack);
+    if(!verify12 && await fresh12(g,rows))return pull(g,true);
+    if(g!==generation)return;
+    if(verify12){
+      if(rows.some(x=>!x.deleted_at&&Date.parse(x.created_at)<Date.parse("2026-12-22T06:59:03Z")&&Date.parse(x.updated_at)<Date.parse("2026-12-22T06:59:03Z")))throw Error("Reset not confirmed.");
+      await fresh12(g,rows);
+      $("msg").textContent="Fresh start. Find earlier entries in Profile → Recently deleted.";
+    }
     data = current;
     trash = removed;
     loaded = true;
@@ -21570,6 +21603,10 @@ ${suffix}`;
         if ($("modal").open) alert(text + " Cancel and sync before retrying.");
         throw Error(text);
       }
+      if($("modal").open && !deleting){
+        if(r.t!=="Alarms"&&(!r.id||editing?.d!==r.d))date.value=r.d;
+        if(r.t==="Money")filter12="All";
+      }
       $("modal").close();
     });
   }
@@ -21594,6 +21631,8 @@ ${suffix}`;
       item.t = "Notes";
       item.group = tab;
     }
+    if($("entryDate12"))item.d=$("entryDate12").value;
+    if($("entryAt12"))item.at=$("entryAt12").value;
     if ($("startAt")) item.at = $("startAt").value;
     if (!savePlan(item)) return;
     item.reminder = a ? readReminder() : void 0;
@@ -21857,6 +21896,7 @@ ${suffix}`;
     report(date.value);
   };
   function go(t) {
+    if(t==="Money"||t==="Bills"){filter12="All";navigate("finance",t);if(t==="Bills")$("fbills12").scrollIntoView({block:"center"});return}
     navigate(t === "Agenda" ? "today" : "logs", t);
   }
   for (let id of ["overview", "upcoming"]) $(id).onclick = (e) => {
@@ -21926,7 +21966,73 @@ ${suffix}`;
   function icon(key2) {
     return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="' + paths[key2] + '"/></svg>';
   }
-  var pages = ["today", "logs", "add", "insights", "settings"];
+  let filter12="All";
+  const fin=$("finance12");
+  const guides12={
+    Finance:"Choose a month, then add income, an expense or a monthly bill. Use Edit to correct an entry or move it to Recently deleted. Dates and times are in India time.",
+    Balance:"Income minus expenses and paid bills for this month. This is the change from your entries, not your bank balance. After bills also subtracts unpaid bills.",
+    Spending:"Expenses plus this month’s paid bills. Mark each bill paid once. Recording it again as an expense would count it twice.",
+    Bills:"Bills repeat monthly from the first due date. Mark paid changes only the displayed month. Editing the bill changes the recurring record, including previous months.",
+    Activity:"These are transactions for the entire month. Choose Income or Expenses to filter them. Bill payments are shown under Monthly bills.",
+    Date:"Choose when this happened, including past dates and times. For a repeating entry this sets its start date. Enable a reminder separately for future alerts."
+  };
+  function hint12(k){return '<button type="button" class="why12" data-help12="'+k+'" aria-label="About '+k+'">?</button>'}
+  document.addEventListener('click',e=>{
+    const k=e.target.closest('[data-help12]')?.dataset.help12;
+    if(!k)return;
+    $('helpHeading12').textContent=k;
+    $('helpText12').textContent=guides12[k];
+    $('help12').showModal()
+  });
+  function showFin12(){
+    const money=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:Math.round(n*100)%100?2:0,maximumFractionDigits:2}).format(Math.round(n*100)/100);
+    const d=date.value,m=d.slice(0,7),s=summary(d),net=s.inc-s.out;
+    const bills=data.filter(r=>r.t==='Bills'&&r.d.slice(0,7)<=m).sort((a,b)=>Number(a.done.includes(m))-Number(b.done.includes(m))||dueOn(a,m).localeCompare(dueOn(b,m)));
+    const logs=data.filter(r=>r.t==='Money'&&r.d.startsWith(m)&&(filter12==='All'||filter12===r.v[2])).sort((a,b)=>(b.d+(b.at||'')).localeCompare(a.d+(a.at||'')));
+    const labelDay=x=>new Date(x+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+    const pretty=new Date(m+'-01T12:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+    const edit=r=>'<button data-edit12="'+data.indexOf(r)+'" aria-label="Edit '+esc(r.v[0]).replaceAll('"','&quot;')+'">Edit</button>';
+    const row=(r,bill=false)=>{
+      const paid=bill&&r.done.includes(m),inc=r.v[2]==='Income',due=bill?dueOn(r,m):r.d;
+      return '<article><div><b>'+esc(r.v[0])+'</b><small>'+ (bill?(paid?'Paid':due<day()?'Overdue':'Due'):esc(r.v[2]))+' · '+labelDay(due)+(r.at?' · '+esc(r.at):'')+'</small></div><strong class="'+(inc?'in12':'')+'">'+(bill?'':inc?'+':'−')+money(+r.v[1])+'</strong>'+edit(r)+(bill?'<button class="paid12" data-pay12="'+data.indexOf(r)+'" aria-pressed="'+paid+'">'+(paid?'✓ Paid · Undo':'Mark paid')+'</button>':'')+'</article>';
+    };
+    if(fin.contains($('money8')))$('side').append($('money8'));
+    fin.innerHTML=`<div class="row fheading"><h1>Finance ${hint12("Finance")}</h1>${m===istNow().slice(0,7)?'':'<button data-current12="1">This month</button>'}<div class="month12"><button aria-label="Previous month" data-step12="-1">‹</button><label>${pretty}<input type="month" id="month12" aria-label="Finance month" value="${m}" min="1000-01" max="9999-12"></label><button aria-label="Next month" data-step12="1">›</button></div></div>
+    <div class="cash12"><div><span>Monthly balance ${hint12('Balance')}</span><strong>${money(net)}</strong><small>After bills · ${money(net-s.pending)}</small></div>
+    <div><span>Income</span><b class="in12">${money(s.inc)}</b></div>
+    <div><span>Spent ${hint12('Spending')}</span><b>${money(s.out)}</b></div>
+    <div><span>Unpaid</span><b>${money(s.pending)}</b></div></div>
+    <div class="new12"><button class="hot" data-add12="Expense">+ Expense</button><button data-add12="Income">+ Income</button><button data-add12="Bills">+ Bill</button></div>
+    <div class="ledger12"><section><h2>Transactions ${hint12('Activity')}</h2>
+    <nav>${['All','Expense','Income'].map(v=>'<button aria-pressed="'+(filter12===v)+'" data-filter12="'+v+'">'+(v==='Expense'?'Expenses':v)+'</button>').join('')}</nav>
+    ${logs.map(r=>row(r)).join('')||'<p>No '+(filter12==='All'?'transactions':filter12.toLowerCase()+' entries')+' in '+pretty+'.</p>'}</section>
+    <div><section id="fbills12"><h2>Monthly bills ${hint12('Bills')}</h2>${bills.map(r=>row(r,true)).join('')||'<p>Add a recurring bill or EMI to track its due date.</p>'}</section>
+    <details id="tools12"><summary>Budget &amp; estimates</summary></details></div></div>`;
+    $('tools12').append($('money8'));$('money8').hidden=false;budget8(d);
+    $('month12').onchange=e=>{if(e.target.value&&e.target.checkValidity())changeMonth12(e.target.value)};
+  }
+  function changeMonth12(m){
+    if(!/^[1-9]\d{3}-\d\d$/.test(m))return;
+    date.value=m===istNow().slice(0,7)?istNow().slice(0,10):m+'-01';render();
+  }
+  fin.onclick=e=>{
+    const a=e.target.closest("button")?.dataset;if(!a||busy||!loaded)return;
+    if(a.current12)changeMonth12(istNow().slice(0,7));
+    if(a.step12)changeMonth12(shift(date.value.slice(0,7)+'-15',30*Number(a.step12)).slice(0,7));
+    if(a.filter12){filter12=a.filter12;showFin12()}
+    if(a.add12){
+      tab=a.add12==='Bills'?'Bills':'Money';
+      openForm(-1);if(tab==='Money')$('fields').querySelector('select').value=a.add12;
+    }
+    if(a.edit12!=null){tab=data[+a.edit12].t;openForm(+a.edit12)}
+    if(a.pay12!=null){
+      const r=structuredClone(data[+a.pay12]),m=date.value.slice(0,7);
+      r.done=r.done.includes(m)?r.done.filter(x=>x!==m):[...r.done,m];write(r);
+    }
+  };
+
+  paths.finance=paths.Money;
+  var pages = ["today", "logs", "add", "finance", "insights", "settings"];
   for (const [i, b] of [...$("dock").children].entries()) {
     const k = pages[i];
     b.innerHTML = icon(k) + (k === "add" ? "Add" : b.textContent);
@@ -21934,6 +22040,7 @@ ${suffix}`;
     b.dataset.page = k;
     b.onclick = () => {
       if (k === "today") date.value = day();
+      if(k==="finance"){filter12="All";navigate("finance","Money");return}
       navigate(k, k === "logs" ? lastLog : "Agenda");
     };
   }
@@ -21958,7 +22065,10 @@ ${suffix}`;
     for (let b of $("dock").querySelectorAll("[data-page]")) b.setAttribute("aria-current", b.dataset.page === page ? "page" : "false");
     paintTabs();
     $("hero").hidden = !home;
-    $("daybar").hidden = settings;
+    $("daybar").hidden = settings || page==="finance";
+    fin.hidden=page!=="finance";
+    if(!fin.hidden)showFin12();
+    else if(fin.contains($("money8"))){$("side").append($("money8"));fin.replaceChildren();$("money8").replaceChildren()}
     $("week").hidden = !home;
     $("overview").hidden = !home;
     $("board").hidden = !(logs || home);
@@ -22149,7 +22259,7 @@ ${suffix}`;
     for (const b of $("overview").children) b.hidden = !!settings8.hide?.includes(b.dataset.log);
     $("overview").hidden = !home || settings8.hide?.length === 4;
     $("money8").hidden = !["Money", "Bills"].includes(tab);
-    if (!$("money8").hidden) budget8(d);
+    if (!$("money8").hidden && page!=="finance") budget8(d);
     $("in8").hidden = page !== "insights";
     if (page === "insights") report(d);
     $("fit8").hidden = !["Gym", "Body", "Skincare"].includes(tab);
