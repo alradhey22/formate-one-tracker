@@ -22045,7 +22045,7 @@ ${suffix}`;
   const fin=$("finance12");
   const guides12={
     Finance:"Choose a month, then add income, an expense or a monthly bill. Use Edit to correct an entry or move it to Recently deleted. Dates and times are in India time.",
-    Balance:"Opening balance plus income, less paid expenses, bills and savings. This balance rolls forward, including deficits. Available also reserves unpaid bills once.",
+    Balance:"Opening balance plus income, less paid expenses, bills and savings. This balance rolls forward, including deficits. Available also reserves unpaid bills once. The daily estimate divides this by the days left in the month, including today, and rounds down to whole rupees. The ring shows paid spending as a share of spending plus remaining available cash.",
     Savings:"Tap a dot to see that amount for 10 seconds. Tap again to hide it. Enter what you set aside. Select a past month or use Save last month. Each entry adds to that month’s savings and reduces cash carried forward. Edit an existing entry to correct it.",
     Chart:"Income is shown in the centre. The ring splits spending, savings, unpaid bills and any remaining cash. A shortfall appears separately. Budget warnings begin at 80% of your set budget.",
     Spending:"Expenses plus this month’s paid bills. Mark each bill paid once. Recording it again as an expense would count it twice.",
@@ -22073,14 +22073,26 @@ ${suffix}`;
       const paid=bill&&inst.when===m,inc=r.v[2]==='Income',due=bill?inst.due:r.d;
       return '<article><div><b>'+esc(r.v[0])+'</b><small>'+ (bill?((isEmi13(r)?'EMI · ':'')+(paid?'Paid':inst.when?'Paid later':due<day()?'Overdue':'Due')):esc(r.v[2]))+' · '+labelDay(due)+(bill?' '+due.slice(0,4):'')+(r.at?' · '+esc(r.at):'')+'</small></div><strong class="'+(inc?'in12':'')+'">'+(r.v[2]==='Savings'?savingsDot(money(+r.v[1])):(bill?'':inc?'+':'−')+money(+r.v[1]))+'</strong>'+edit(r)+(bill?'<button class="paid12" data-period="'+inst.period+'" data-pay12="'+data.indexOf(r)+'" aria-pressed="'+paid+'" '+(inst.when&&!paid?'disabled':'')+'>'+(inst.when&&!paid?'Paid in '+esc(inst.when):paid?'✓ Paid · Undo':'Mark paid')+'</button>':'')+'</article>';
     };
+    const draft14=$('month12')?.value===m?$('quick14')?.querySelector('input')?.value:'';
     if(fin.contains($('money8')))$('side').append($('money8'));
+    const free14=Math.round((net-s.pending)*100)/100, today14=istNow().slice(0,10), current14=m===today14.slice(0,7);
+    const days14=new Date(+m.slice(0,4),+m.slice(5),0).getDate()-Number(today14.slice(-2))+1;
+    const nextBill=bills.find(i=>!i.when);
+    const used14=Math.round(100*s.out/(s.out+Math.max(0,free14)||1));
+    const headline14=!loaded?'Checking your balance…':free14<0?money(-free14)+' short.':current14&&free14>0?money(Math.floor(free14/days14))+' a day.':money(free14)+' available.';
+    const sub14=free14<0?'Review your bills.':current14&&free14>0?'Until month end.':'After bills and savings.';
+    const next14=nextBill?esc(nextBill.r.v[0])+' · '+money(+nextBill.r.v[1])+' '+(nextBill.due<today14?'overdue':'due')+' · '+labelDay(nextBill.due):'No outstanding bills this month.';
     fin.innerHTML=`<div class="row fheading"><h1>Finance ${hint12("Finance")}</h1>${m===istNow().slice(0,7)?'':'<button data-current12="1">This month</button>'}<div class="month12"><button aria-label="Previous month" data-step12="-1">‹</button><label>${pretty}<input type="month" id="month12" aria-label="Finance month" value="${m}" min="1000-01" max="9999-12"></label><button aria-label="Next month" data-step12="1">›</button></div></div>
-    <div class="cash12"><div><span>Balance ${hint12('Balance')}</span><strong>${money(net)}</strong><small>Opening · ${money(s.opening)}<br>Available after bills · ${money(net-s.pending)}</small></div>
-    <div><span>Income</span><b class="in12">${money(s.inc)}</b></div>
-    <div><span>Spent ${hint12('Spending')}</span><b>${money(s.out)}</b></div>
-    <div><span>Unpaid</span><b>${money(s.pending)}</b></div></div>
+    <div class="lead14"><div>
+    <h2>${headline14}</h2><em>${sub14}</em>
+    <p>${next14}</p></div>
+    <form id="quick14"><input aria-label="Quick expense" placeholder="Add spending, like coffee ₹80" maxlength="100" required><button>Review →</button></form>
+    <div class="new12"><button class="hot" data-add12="Expense">+ Expense</button><button data-add12="Income">+ Income</button><button data-add12="Bills">+ Bill</button></div></div>
+    <div class="ocean14"><div class="row"><b>Available after bills ${hint12('Balance')}</b><span class="pill14">${free14<0?'Shortfall':'After savings'}</span></div>
+    <div class="row core14"><div><strong>${money(free14)}</strong><small>Opening · ${money(s.opening)}</small></div>
+    <div class="gauge14" style="--progress:${used14}%"><b>${used14}%</b><small>used</small></div></div>
+    <div class="mini14">${[['Balance',net],['Income',s.inc],['Spent',s.out],['Unpaid',s.pending]].map(([k,v])=>'<div>'+k+(k==='Spent'?hint12('Spending'):'')+'<b>'+money(v)+'</b></div>').join('')}</div></div>
     <div class="save13"><b>Saved ${savingsDot(money(s.saved))} ${hint12("Savings")}</b><button data-add12="Savings">+ Savings</button><button data-add12="Savings" data-last13="1">Save last month</button></div>
-    <div class="new12"><button class="hot" data-add12="Expense">+ Expense</button><button data-add12="Income">+ Income</button><button data-add12="Bills">+ Bill</button></div>
     ${health13(s,m,money)}
     <div class="ledger12"><section><h2>Transactions ${hint12('Activity')}</h2>
     <nav>${['All','Expense','Income','Savings','EMI'].map(v=>'<button aria-pressed="'+(filter12===v)+'" data-filter12="'+v+'">'+(v==='Expense'?'Expenses':v)+'</button>').join('')}</nav>
@@ -22088,6 +22100,19 @@ ${suffix}`;
     <div><section id="fbills12"><h2>Monthly bills ${hint12('Bills')}</h2>${bills.map(i=>row(i.r,i)).join('')||'<p>Add a recurring bill or EMI to track its due date.</p>'}</section>
     <details id="tools12"><summary>Budget &amp; estimates</summary></details></div></div>`;
     $('tools12').append($('money8'));$('money8').hidden=false;budget8(d);
+    $('quick14').querySelector('input').value=draft14||'';
+    $('quick14').onsubmit=e=>{
+      e.preventDefault();
+      if(busy||!loaded)return;
+      const text=e.target.querySelector('input').value.trim();
+      const match=text.match(/^(.+?)\s+₹?\s*(\d+(?:\.\d{1,2})?)$/);
+      fin.querySelector('[data-add12="Expense"]').click();
+      $('fields').querySelector('input').value=match?match[1]:text;
+      const amount=$('fields').querySelector('input[type=number]');
+      if(match)amount.value=match[2];
+      $('quick14').querySelector('input').value='';
+      amount.focus();
+    };
     $('month12').onchange=e=>{if(e.target.value&&e.target.checkValidity())changeMonth12(e.target.value)};
   }
   function changeMonth12(m){
