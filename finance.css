@@ -48,3 +48,6 @@
 .ledger12 nav{display:flex;flex-wrap:wrap;gap:5px}
 .ledger12 nav button[data-filter12]{flex:1;padding:5px;font-size:12px}
 @media(max-width:650px){.split13{gap:10px;flex-direction:column}.split13>div+div{width:100%}.save13 b{width:100%}.save13 button{flex:1;padding:7px}.flow13{padding:14px}.ring13{width:144px}.ledger12 nav button[data-filter12]{min-width:54px}}
+#app button.savingsDot{display:inline-flex;justify-content:center;align-items:center;min-width:42px;min-height:38px;width:auto;flex:none;padding:4px 10px;border-radius:14px;background:#58e6c017;border:1px solid #58e6c049;color:#80f2d5;font-size:15px;vertical-align:middle;line-height:1.15;overflow-wrap:anywhere;max-width:100%}
+#app button.savingsDot:hover,#app button.savingsDot:focus-visible{outline:2px solid #80f2d5}
+#app button.savingsDot[aria-expanded=true]{font-size:14px}

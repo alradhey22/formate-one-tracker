@@ -21242,10 +21242,10 @@ ${suffix}`;
     $("title").textContent = label(tab);
     $("hint").textContent = { Habits: "Repeats daily from the selected date.", Alarms: "All reminders \xB7 Edit linked reminders in their original entry. Times in IST.", Sleep: "Log on the day you woke up.", Distractions: sum(tab, (v) => +v[1]) + " minutes logged", Money: "Income \u20B9" + sum(tab, (v) => v[2] === "Income" ? +v[1] : 0) }[tab] || help[tab] || "";
     $("list").innerHTML = (tab === "Alarms" ? data.filter((r) => alarm(r)).map((r) => ({ r, n: nextTime(r) })).sort((x, y) => x.n - y.n).map((x) => x.r) : rows.filter((r) => !r.definition && section(r) === tab)).map((r) => {
-      let v = r.v, i = data.indexOf(r), sub = tab === "Gym" ? v[1] + " sets \xD7 " + v[2] + " reps \xB7 " + v[3] + " kg" : tab === "Sleep" ? hm(duration(...v)) + " \xB7 " + v[2] : tab === "Money" ? v[2] + " \xB7 \u20B9" + v[1] : tab === "Distractions" ? v[1] + " min \xB7 " + v[2] : extra(r);
+      let v = r.v, i = data.indexOf(r), sub = tab === "Gym" ? v[1] + " sets \xD7 " + v[2] + " reps \xB7 " + v[3] + " kg" : tab === "Sleep" ? hm(duration(...v)) + " \xB7 " + v[2] : tab === "Money" ? v[2]==="Savings"?"Savings":v[2] + " \xB7 \u20B9" + v[1] : tab === "Distractions" ? v[1] + " min \xB7 " + v[2] : extra(r);
       let n = tab === "Alarms" ? nextTime(r) : 0;
       sub = [r.at ? String(r.at)+" IST" : "", n === Infinity ? "No upcoming alert" : n ? "Next " + new Date(n + 198e5).toISOString().slice(0, 10) : "", r.origin ? "Moved from " + r.origin : "", tab === "Alarms" ? r.t === "Alarms" ? "" : r.t : sub, describe(r)].filter(Boolean).join(" \xB7 ");
-      return "<article>" + (["Habits", "Work", "Routines", "Bills"].includes(tab) ? '<button aria-label="Toggle completion" data-done="' + i + '" class="' + (done(r) ? "hot" : "") + '">' + (done(r) ? "\u2713" : "\u25CB") + "</button>" : "") + "<div>" + tag9(r) + esc(tab === "Sleep" ? v[0] + " \u2013 " + v[1] : tab === "Water" ? v[0] + " ml" : tab === "Pause" ? v[0] + " pauses" : v[0]) + "<small>" + esc(sub) + '</small></div><button data-edit="' + i + '">Edit</button></article>';
+      return "<article>" + (["Habits", "Work", "Routines", "Bills"].includes(tab) ? '<button aria-label="Toggle completion" data-done="' + i + '" class="' + (done(r) ? "hot" : "") + '">' + (done(r) ? "\u2713" : "\u25CB") + "</button>" : "") + "<div>" + tag9(r) + esc(tab === "Sleep" ? v[0] + " \u2013 " + v[1] : tab === "Water" ? v[0] + " ml" : tab === "Pause" ? v[0] + " pauses" : v[0]) + "<small>" + esc(sub) + (tab==="Money"&&v[2]==="Savings"?savingsDot(money(+v[1])):"") + '</small></div><button data-edit="' + i + '">Edit</button></article>';
     }).join("") || "<p>No entries yet. Tap + Add to begin.</p>";
   }
   date.onchange = () => {
@@ -21902,6 +21902,32 @@ ${suffix}`;
     const out=expenses+emi+bills;
     return {opening:opening/100,inc:inc/100,out:out/100,expenses:expenses/100,bills:bills/100,emi:emi/100,pending:pending/100,late:late/100,saved:saved/100,cash:(opening+inc-out-saved)/100,dues:dues.sort((a,b)=>Number(a.when===m)-Number(b.when===m)||a.due.localeCompare(b.due))}
   }
+  function savingsDot(amount){
+    return '<button type="button" class="savingsDot" data-amount="'+esc(amount)+'" aria-label="Show savings amount" aria-expanded="false">●</button>'
+  }
+  let exposedSavings, privacyTimer;
+  function concealSavings(){
+    clearTimeout(privacyTimer);
+    if(!exposedSavings)return;
+    exposedSavings.textContent="●";
+    exposedSavings.setAttribute("aria-expanded","false");
+    exposedSavings.setAttribute("aria-label","Show savings amount");
+    exposedSavings=null;
+  }
+  document.addEventListener("click",e=>{
+    const button=e.target.closest("button.savingsDot");
+    const closing=button===exposedSavings;
+    concealSavings();
+    if(!button||closing)return;
+    exposedSavings=button;
+    button.textContent=button.dataset.amount;
+    button.setAttribute("aria-expanded","true");
+    button.setAttribute("aria-label",button.textContent+", hide savings amount");
+    privacyTimer=setTimeout(concealSavings,10000);
+  },true);
+  document.addEventListener("visibilitychange",concealSavings);
+  window.addEventListener("pagehide",concealSavings);
+  document.addEventListener("keydown",e=>{if(e.key==="Escape")concealSavings()});
   function health13(s,m,money){
     const free=s.cash-s.pending,alerts=[];
     if(s.late)alerts.push(money(s.late)+' overdue. Review unpaid bills below.');
@@ -21916,14 +21942,14 @@ ${suffix}`;
       const from=angle;angle+=360*v/total;return c+' '+from+'deg '+angle+'deg'
     });
     return '<div class="checks13" role="status">'+alerts.map(t=>'<div>'+t+'</div>').join('')+'</div>'+
-      '<section class="flow13"><h2>Monthly breakdown '+hint12('Chart')+'</h2><div class="split13"><div class="ring13" aria-hidden="true" style="background:'+(stops.length?'conic-gradient('+stops.join(',')+')':'#343e5b')+'"><div><small>Income</small><b>'+money(s.inc)+'</b></div></div><div>'+parts.map(([k,v,c])=>'<div class="key13"><i style="background:'+c+'"></i>'+k+'<b>'+money(v)+'</b></div>').join('')+'</div></div></section>'
+      '<section class="flow13"><h2>Monthly breakdown '+hint12('Chart')+'</h2><div class="split13"><div class="ring13" aria-hidden="true" style="background:'+(stops.length?'conic-gradient('+stops.join(',')+')':'#343e5b')+'"><div><small>Income</small><b>'+money(s.inc)+'</b></div></div><div>'+parts.map(([k,v,c])=>'<div class="key13"><i style="background:'+c+'"></i>'+k+'<b>'+(k==='Saved'?savingsDot(money(v)):money(v))+'</b></div>').join('')+'</div></div></section>'
   }
   function overview() {
     let d = date.value, k = daily(d), m = summary(d), p = k.Completion;
     $("greet").textContent = prefs.nickname ? "Hello, " + prefs.nickname : "";
     const card = (t, label2, v, desc, first = false) => '<button data-log="' + t + '">' + (first ? '<span class="dial" style="background:conic-gradient(#26321b ' + (p || 0) + '%,#aace62 0)"><b>\u2713</b></span>' : "") + "<div><small>" + label2 + "</small><strong>" + v + "</strong><small>" + desc + "</small></div></button>";
     $("overview").innerHTML = card("Agenda", "Daily progress", p == null ? "\u2014" : p + "%", k.completed + " of " + k.total + " planned", true) + card("Money", "Month spent", money(m.out), prefs.budget ? money(prefs.budget - m.out) + " left" : "Today " + money(k.Spending)) + card("Sleep", "Sleep", k.Sleep == null ? "\u2014" : hm(k.Sleep), k.Sleep == null ? "Log last night" : "Logged duration") + card("Focus", "Deep work", k.Focus == null ? "\u2014" : hm(k.Focus), k.Distractions == null ? "No distractions logged" : k.Distractions + " min distracted");
-    $("upcoming").innerHTML = "<h2>Month overview</h2>" + [["Income", m.inc], ["Paid & spent", m.out], ["Carried in",m.opening],["Saved",m.saved],["Balance",m.cash], ["Unpaid bills", m.pending]].map(([l, n]) => "<article><div>" + l + "</div><b>" + money(n) + "</b></article>").join("") + '<button data-log="Bills">Manage bills</button><p>Monthly spending includes paid bills. Daily spending uses Money entries only.</p>';
+    $("upcoming").innerHTML = "<h2>Month overview</h2>" + [["Income", m.inc], ["Paid & spent", m.out], ["Carried in",m.opening],["Saved",m.saved],["Balance",m.cash], ["Unpaid bills", m.pending]].map(([l, n]) => "<article><div>" + l + "</div><b>" + (l==="Saved"?savingsDot(money(n)):money(n)) + "</b></article>").join("") + '<button data-log="Bills">Manage bills</button><p>Monthly spending includes paid bills. Daily spending uses Money entries only.</p>';
     analytics();
   }
   function analytics() {
@@ -22020,7 +22046,7 @@ ${suffix}`;
   const guides12={
     Finance:"Choose a month, then add income, an expense or a monthly bill. Use Edit to correct an entry or move it to Recently deleted. Dates and times are in India time.",
     Balance:"Opening balance plus income, less paid expenses, bills and savings. This balance rolls forward, including deficits. Available also reserves unpaid bills once.",
-    Savings:"Enter what you set aside. Select a past month or use Save last month. Each entry adds to that month’s savings and reduces cash carried forward. Edit an existing entry to correct it.",
+    Savings:"Tap a dot to see that amount for 10 seconds. Tap again to hide it. Enter what you set aside. Select a past month or use Save last month. Each entry adds to that month’s savings and reduces cash carried forward. Edit an existing entry to correct it.",
     Chart:"Income is shown in the centre. The ring splits spending, savings, unpaid bills and any remaining cash. A shortfall appears separately. Budget warnings begin at 80% of your set budget.",
     Spending:"Expenses plus this month’s paid bills. Mark each bill paid once. Recording it again as an expense would count it twice.",
     Bills:"Bills repeat monthly from the first due date. Each missed instalment stays here until paid. Payments count in the month you are viewing. Auto recognises EMI in a bill name. Avoid also adding the same payment as a transaction. Editing the bill changes the recurring record, including previous months.",
@@ -22045,7 +22071,7 @@ ${suffix}`;
     const edit=r=>'<button data-edit12="'+data.indexOf(r)+'" aria-label="Edit '+esc(r.v[0]).replaceAll('"','&quot;')+'">Edit</button>';
     const row=(r,inst=null)=>{const bill=!!inst;
       const paid=bill&&inst.when===m,inc=r.v[2]==='Income',due=bill?inst.due:r.d;
-      return '<article><div><b>'+esc(r.v[0])+'</b><small>'+ (bill?((isEmi13(r)?'EMI · ':'')+(paid?'Paid':inst.when?'Paid later':due<day()?'Overdue':'Due')):esc(r.v[2]))+' · '+labelDay(due)+(bill?' '+due.slice(0,4):'')+(r.at?' · '+esc(r.at):'')+'</small></div><strong class="'+(inc?'in12':'')+'">'+(bill?'':inc?'+':'−')+money(+r.v[1])+'</strong>'+edit(r)+(bill?'<button class="paid12" data-period="'+inst.period+'" data-pay12="'+data.indexOf(r)+'" aria-pressed="'+paid+'" '+(inst.when&&!paid?'disabled':'')+'>'+(inst.when&&!paid?'Paid in '+esc(inst.when):paid?'✓ Paid · Undo':'Mark paid')+'</button>':'')+'</article>';
+      return '<article><div><b>'+esc(r.v[0])+'</b><small>'+ (bill?((isEmi13(r)?'EMI · ':'')+(paid?'Paid':inst.when?'Paid later':due<day()?'Overdue':'Due')):esc(r.v[2]))+' · '+labelDay(due)+(bill?' '+due.slice(0,4):'')+(r.at?' · '+esc(r.at):'')+'</small></div><strong class="'+(inc?'in12':'')+'">'+(r.v[2]==='Savings'?savingsDot(money(+r.v[1])):(bill?'':inc?'+':'−')+money(+r.v[1]))+'</strong>'+edit(r)+(bill?'<button class="paid12" data-period="'+inst.period+'" data-pay12="'+data.indexOf(r)+'" aria-pressed="'+paid+'" '+(inst.when&&!paid?'disabled':'')+'>'+(inst.when&&!paid?'Paid in '+esc(inst.when):paid?'✓ Paid · Undo':'Mark paid')+'</button>':'')+'</article>';
     };
     if(fin.contains($('money8')))$('side').append($('money8'));
     fin.innerHTML=`<div class="row fheading"><h1>Finance ${hint12("Finance")}</h1>${m===istNow().slice(0,7)?'':'<button data-current12="1">This month</button>'}<div class="month12"><button aria-label="Previous month" data-step12="-1">‹</button><label>${pretty}<input type="month" id="month12" aria-label="Finance month" value="${m}" min="1000-01" max="9999-12"></label><button aria-label="Next month" data-step12="1">›</button></div></div>
@@ -22053,7 +22079,7 @@ ${suffix}`;
     <div><span>Income</span><b class="in12">${money(s.inc)}</b></div>
     <div><span>Spent ${hint12('Spending')}</span><b>${money(s.out)}</b></div>
     <div><span>Unpaid</span><b>${money(s.pending)}</b></div></div>
-    <div class="save13"><b>Saved · ${money(s.saved)} ${hint12("Savings")}</b><button data-add12="Savings">+ Savings</button><button data-add12="Savings" data-last13="1">Save last month</button></div>
+    <div class="save13"><b>Saved ${savingsDot(money(s.saved))} ${hint12("Savings")}</b><button data-add12="Savings">+ Savings</button><button data-add12="Savings" data-last13="1">Save last month</button></div>
     <div class="new12"><button class="hot" data-add12="Expense">+ Expense</button><button data-add12="Income">+ Income</button><button data-add12="Bills">+ Bill</button></div>
     ${health13(s,m,money)}
     <div class="ledger12"><section><h2>Transactions ${hint12('Activity')}</h2>
